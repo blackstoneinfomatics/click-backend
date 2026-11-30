@@ -2,6 +2,7 @@ import databaseConfig from './database.config';
 import redisConfig from './redis.config';
 import stripeConfig from './stripe.config';
 import jwtConfig from './jwt.config';
+import bullmq from './bullmq';
 
 export default () => ({
   app: {
@@ -14,4 +15,5 @@ export default () => ({
   ...redisConfig(),
   ...stripeConfig(),
   ...jwtConfig(),
+  ...bullmq(),
 });

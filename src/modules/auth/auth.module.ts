@@ -7,6 +7,7 @@ import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { UserModule } from './user/user.module';
 import { SessionGuard } from './guards/session.guard';
+import { RolesGuard } from './guards/roles.guard';
 
 @Module({
   imports: [
@@ -21,12 +22,14 @@ import { SessionGuard } from './guards/session.guard';
    providers: [
     JwtStrategy,
     JwtAuthGuard,
-    SessionGuard
+    SessionGuard,
+    RolesGuard,
   ],
   exports: [
     JwtAuthGuard,
     SessionGuard,
     SessionModule,
+    RolesGuard
   ],
 })
 export class AuthModule {}

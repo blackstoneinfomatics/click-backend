@@ -29,6 +29,10 @@ import { ResponseInterceptor } from './common/interceptors/response.interceptor'
 import { HealthModule } from './health/health.module';
 import { JwtAuthGuard } from './modules/auth/guards/jwt-auth.guard';
 import { SessionGuard } from './modules/auth/guards/session.guard';
+import { RolesGuard } from './modules/auth/guards/roles.guard';
+import { ThrottlerModule } from '@nestjs/throttler';
+import { AppThrottlerGuard } from './common/guards/throttler.guard';
+import { BullmqModule } from './infrastructure/bullmq/bullmq.module';
 
 @Module({
   imports: [
@@ -44,6 +48,12 @@ import { SessionGuard } from './modules/auth/guards/session.guard';
       },
       envFilePath: '.env',
     }),
+     ThrottlerModule.forRoot([
+      {
+        ttl: 60000, 
+        limit: 100,
+      },
+    ]),
     PrismaModule,
     RedisModule,
     AuthModule,
@@ -63,6 +73,7 @@ import { SessionGuard } from './modules/auth/guards/session.guard';
     SupportModule,
     AdminModule,
     HealthModule,
+    BullmqModule,
   ],
   controllers: [AppController],
   providers: [
@@ -85,6 +96,14 @@ import { SessionGuard } from './modules/auth/guards/session.guard';
     {
       provide: APP_GUARD,
       useClass: SessionGuard,
+    },
+    {
+      provide: APP_GUARD,
+      useClass: RolesGuard,
+    },
+    {
+      provide: APP_GUARD,
+      useClass: AppThrottlerGuard,
     },
     AppService,
   ],

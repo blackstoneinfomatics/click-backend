@@ -17,7 +17,7 @@ import { EmailPasswordLoginServiceDto } from './dto/email-password-login.service
 import { IssueTokensAndCreateSessionResponseDto } from './dto/issue-tokens-and-create-session-response.dto';
 import { RedisKeys } from '@/infrastructure/redis/constants/redis-keys';
 import { randomUUID } from 'crypto';
-import { JwtClaims } from '../jwt/interfaces/jwtclaims.interface';
+import { JwtClaims, JwtVerifyClaims } from '../jwt/interfaces/jwtclaims.interface';
 import { RedisService } from '@/infrastructure/redis/redis.service';
 import { JwtService } from '../jwt/jwt.service';
 import { SessionService } from '../session/session.service';

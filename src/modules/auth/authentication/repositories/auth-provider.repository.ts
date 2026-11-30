@@ -1,3 +1,4 @@
+
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '@/infrastructure/database/prisma.service';
 import { AuthProviderType } from '@prisma/client';
@@ -20,7 +21,6 @@ export class AuthProviderRepository {
       include: {
         user: {
           include: {
-            authProviders: true,
             userRoles: {
               where: {
                 isActive: true,

@@ -4,15 +4,25 @@ import { ValidationPipe, VersioningType } from '@nestjs/common';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import cookieParser from 'cookie-parser';
 import passport from 'passport';
+import helmet from 'helmet';
+import bodyParser from 'body-parser';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
+   app.use(helmet());
+
+  // CORS configuration
   app.enableCors({
-    origin: ['http://localhost:3000'],
-    credentials: true,
+    origin: process.env.CORS_ORIGINS?.split(',') || [
+      'http://localhost:3000',
+    ],
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization'],
+    credentials: false,
   });
+
+   app.use(bodyParser.json({ limit: '1mb' }));
+  app.use(bodyParser.urlencoded({ limit: '1mb', extended: true }));
 
   app.use(cookieParser());
   app.use(passport.initialize());
