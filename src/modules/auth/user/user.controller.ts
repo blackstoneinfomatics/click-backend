@@ -16,7 +16,7 @@ import { UpdateProfileDto } from './dto/update-profile.dto';
 })
 export class UserController {
   constructor(private readonly userService: UserService) {}
-
+  
   @Get('me')
   @Throttle({
     default: {
