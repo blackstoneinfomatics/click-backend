@@ -96,7 +96,7 @@ export class UserRepository {
           const emailProvider = await tx.authProvider.findFirst({
             where: {
               userId,
-              providerType: 'EMAIL_PASSWORD',
+              provider: 'EMAIL_PASSWORD',
             },
             select: { id: true },
           });
