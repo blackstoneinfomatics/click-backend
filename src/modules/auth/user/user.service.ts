@@ -1,7 +1,8 @@
-import { ForbiddenException, Injectable, InternalServerErrorException, Logger } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, InternalServerErrorException, Logger } from '@nestjs/common';
 import { JwtVerifyClaims } from '../jwt/interfaces/jwtclaims.interface';
 import { UserRepository } from './repositories/users.repository';
 import { CurrentUserResponse } from './interfaces/current-user-response.interface';
+import { UpdateProfileDto } from './dto/update-profile.dto';
 
 @Injectable()
 export class UserService {
@@ -30,8 +31,10 @@ export class UserService {
 
     return {
       id: user.id,
+      userCode: user.userCode,
       firstName: user.firstName,
       lastName: user.lastName,
+      gender: user.gender,
       displayName: user.displayName,
       email: user.email,
       phoneNumber: user.phoneNumber,
@@ -50,5 +53,18 @@ export class UserService {
       'Unable to retrieve current user.',
     );
   }
+}
+
+async updateProfile(
+  userId: string,
+  dto: UpdateProfileDto,
+) {
+  if (Object.keys(dto).length === 0) {
+    throw new BadRequestException(
+      'At least one profile field is required',
+    );
+  }
+
+  return this.userRepository.updateProfile(userId, dto);
 }
 }

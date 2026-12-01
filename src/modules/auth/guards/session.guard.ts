@@ -11,7 +11,7 @@ import { IS_PUBLIC_KEY } from '../../../common/decorators/public.decorator';
 import { RedisService } from '../../../infrastructure/redis/redis.service';
 import { RedisKeys } from '../../../infrastructure/redis/constants/redis-keys';
 import { SessionService } from '../session/session.service';
-import { hashJti } from '../../../common/utils/hash-jti';
+import { hashJti } from '../../../common/utils/hash-jti.util';
 
 import { JwtVerifyClaims } from '../jwt/interfaces/jwtclaims.interface';
 import { CachedActiveSession } from '../session/interfaces/active-session.interface';
