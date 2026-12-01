@@ -13,8 +13,7 @@ export const RedisKeys = {
 
   activeSession: (sessionId: string) => `auth:session:${sessionId}`,
 
-  refreshBlacklist: (hashedJti: string) =>
-    `refresh:blacklist:${hashedJti}`,
+  refreshBlacklist: (hashedJti: string) => `refresh:blacklist:${hashedJti}`,
 
   // Optional device index
   devices: (userId: string) => `auth:user:${userId}:devices`,
@@ -25,4 +24,12 @@ export const RedisKeys = {
   otpAttempts: (phoneNumber: string) => `auth:otp:${phoneNumber}:attempts`,
 
   otpResend: (phoneNumber: string) => `auth:otp:${phoneNumber}:resend`,
+
+  // Password Reset
+  passwordReset: (tokenHash: string) => `auth:password-reset:${tokenHash}`,
+
+  passwordResetUser: (userId: string) => `auth:password-reset:user:${userId}`,
+
+  passwordResetRateLimit: (userId: string) =>
+    `auth:password-reset:rate:${userId}`,
 };

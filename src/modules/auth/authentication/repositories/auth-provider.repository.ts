@@ -1,4 +1,3 @@
-
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '@/infrastructure/database/prisma.service';
 import { AuthProviderType } from '@prisma/client';
@@ -7,10 +6,7 @@ import { AuthProviderType } from '@prisma/client';
 export class AuthProviderRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  async findByProvider(
-    provider: AuthProviderType,
-    providerUserId: string,
-  ) {
+  async findByProvider(provider: AuthProviderType, providerUserId: string) {
     return this.prisma.authProvider.findUnique({
       where: {
         provider_providerUserId: {
@@ -32,6 +28,33 @@ export class AuthProviderRepository {
             },
           },
         },
+      },
+    });
+  }
+
+  async findByUserAndProvider(userId: string, provider: AuthProviderType) {
+    return this.prisma.authProvider.findFirst({
+      where: {
+        userId,
+        provider,
+        deletedAt: null,
+      },
+    });
+  }
+
+  async updatePasswordHash(
+    providerId: string,
+    currentPasswordHash: string,
+    newPasswordHash: string,
+  ) {
+    return this.prisma.authProvider.updateMany({
+      where: {
+        id: providerId,
+        passwordHash: currentPasswordHash,
+        deletedAt: null,
+      },
+      data: {
+        passwordHash: newPasswordHash,
       },
     });
   }

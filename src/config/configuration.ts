@@ -3,6 +3,7 @@ import redisConfig from './redis.config';
 import stripeConfig from './stripe.config';
 import jwtConfig from './jwt.config';
 import bullmq from './bullmq';
+import brevoConfig from './brevo.config';
 
 export default () => ({
   app: {
@@ -16,4 +17,5 @@ export default () => ({
   ...stripeConfig(),
   ...jwtConfig(),
   ...bullmq(),
+  ...brevoConfig(),
 });

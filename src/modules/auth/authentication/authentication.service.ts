@@ -24,6 +24,7 @@ import { SessionService } from '../session/session.service';
 import { CreateActiveSessionDto } from '../session/dto/create-active-session.dto';
 import { IssueTokensAndCreateSessionInput } from './interfaces/issue-tokens-and-create-session.input';
 import { GetTokenDto } from './dto/get-token.service.dto';
+import { ChangePasswordDto } from './dto/change-password.dto';
 
 // Import your actual session/token service types and dependencies.
 
@@ -361,6 +362,64 @@ export class AuthenticationService {
       refreshExp: refresh.exp,
     };
   }
+
+
+async changePassword(
+  userId: string,
+  data: ChangePasswordDto,
+): Promise<void> {
+
+  const authProvider =
+    await this.authProviderRepository.findByUserAndProvider(
+      userId,
+      AuthProviderType.EMAIL_PASSWORD,
+    );
+
+  if (!authProvider?.passwordHash) {
+    throw new ForbiddenException(
+      'Email/password authentication is not configured for this account.',
+    );
+  }
+
+  const isPasswordValid = await argon2.verify(
+    authProvider.passwordHash,
+    data.currentPassword,
+  );
+
+  if (!isPasswordValid) {
+    throw new UnauthorizedException('Current password is incorrect.');
+  }
+
+  const isSamePassword = await argon2.verify(
+    authProvider.passwordHash,
+    data.newPassword,
+  );
+
+  if (isSamePassword) {
+    throw new BadRequestException(
+      'New password must be different from the current password.',
+    );
+  }
+
+  const newPasswordHash = await argon2.hash(data.newPassword);
+
+  const updated = await this.authProviderRepository.updatePasswordHash(
+    authProvider.id,
+    authProvider.passwordHash,
+    newPasswordHash,
+  );
+
+  if (updated.count !== 1) {
+    throw new BadRequestException(
+      'Password was changed by another request. Please try again.',
+    );
+  }
+
+  await this.session.revokeAllUserSessions(userId);
+
+  this.logger.log(`Password changed successfully for user ${userId}`);
+}
+
   async logout(userId: string, sessionId: string): Promise<void> {
     await this.session.revokeSession(sessionId, userId);
   }

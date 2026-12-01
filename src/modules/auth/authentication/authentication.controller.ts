@@ -20,6 +20,11 @@ import { EmailPasswordLoginServiceDto } from './dto/email-password-login.service
 import { RefreshTokenRequestDto } from './dto/refresh-token-request.dto';
 import { CurrentUser } from '@/common/decorators/current-user.decorator';
 import type { JwtVerifyClaims } from '../jwt/interfaces/jwtclaims.interface';
+import { ChangePasswordDto } from './dto/change-password.dto';
+import { Throttle } from '@nestjs/throttler';
+import { ForgotPasswordDto } from './dto/forgot-password.dto';
+import { PasswordResetService } from './password-reset.service';
+import { ConfirmForgotPasswordDto } from './dto/confirm-forgot-password.dto';
 
 @ApiTags('Authentication')
 @Controller({
@@ -28,7 +33,10 @@ import type { JwtVerifyClaims } from '../jwt/interfaces/jwtclaims.interface';
 })
 export class AuthenticationController {
   private readonly logger = new Logger(AuthenticationController.name);
-  constructor(private readonly authService: AuthenticationService) {}
+  constructor(
+    private readonly authService: AuthenticationService,
+    private readonly passwordResetService: PasswordResetService,
+  ) {}
 
   @Public()
   @Post('email-password-login')
@@ -111,6 +119,62 @@ export class AuthenticationController {
     return null;
   }
 
+  @Post('change-password')
+  @Throttle({
+    default: {
+      limit: 5,
+      ttl: 60000,
+    },
+  })
+  @HttpCode(HttpStatus.OK)
+  @ResponseMessage('Password changed successfully. Please login again.')
+  async changePassword(
+    @CurrentUser() user: JwtVerifyClaims,
+    @Body() body: ChangePasswordDto,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    await this.authService.changePassword(user.sub, body);
+
+    res.clearCookie('accessToken', { path: '/' });
+    res.clearCookie('refreshToken', { path: '/' });
+
+    return null;
+  }
+
+  @Public()
+  @Post('forgot-password')
+  @Throttle({
+    default: {
+      limit: 5,
+      ttl: 60000,
+    },
+  })
+  @HttpCode(HttpStatus.OK)
+  @ResponseMessage(
+    'If an eligible account exists, password recovery instructions will be sent to the registered email.',
+  )
+  async forgotPassword(@Body() body: ForgotPasswordDto) {
+    await this.passwordResetService.forgotPassword(body);
+
+    return null;
+  }
+
+  @Public()
+  @Post('forgot-password/confirm')
+  @Throttle({
+    default: {
+      limit: 5,
+      ttl: 60000,
+    },
+  })
+  @HttpCode(HttpStatus.OK)
+  @ResponseMessage('Password updated successfully. Please login again.')
+  async confirmForgotPassword(@Body() body: ConfirmForgotPasswordDto) {
+    await this.passwordResetService.confirmForgotPassword(body);
+
+    return null;
+  }
+
   @Post('logout')
   @HttpCode(HttpStatus.OK)
   @ResponseMessage('Logged out successfully.')
@@ -118,7 +182,6 @@ export class AuthenticationController {
     @CurrentUser() user: JwtVerifyClaims,
     @Res({ passthrough: true }) res: Response,
   ) {
-
     await this.authService.logout(user.sub, user.sessionId);
 
     res.clearCookie('accessToken', { path: '/' });

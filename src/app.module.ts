@@ -33,6 +33,7 @@ import { RolesGuard } from './modules/auth/guards/roles.guard';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { AppThrottlerGuard } from './common/guards/throttler.guard';
 import { BullmqModule } from './infrastructure/bullmq/bullmq.module';
+import { EmailModule } from './infrastructure/email/email.module';
 
 @Module({
   imports: [
@@ -74,6 +75,7 @@ import { BullmqModule } from './infrastructure/bullmq/bullmq.module';
     AdminModule,
     HealthModule,
     BullmqModule,
+    EmailModule,
   ],
   controllers: [AppController],
   providers: [

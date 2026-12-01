@@ -4,10 +4,12 @@ import { AuthenticationController } from './authentication.controller';
 import { AuthProviderRepository } from './repositories/auth-provider.repository';
 import { JwtModule } from '../jwt/jwt.module';
 import { SessionModule } from '../session/session.module';
+import { PasswordResetRepository } from './repositories/password-reset.repository';
+import { PasswordResetService } from './password-reset.service';
 
 @Module({
   imports: [JwtModule,SessionModule],
-  providers: [AuthenticationService,AuthProviderRepository],
+  providers: [AuthenticationService,AuthProviderRepository,PasswordResetRepository, PasswordResetService],
   controllers: [AuthenticationController],
   exports: [AuthenticationService],
 })
