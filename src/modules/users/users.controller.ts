@@ -1,10 +1,10 @@
 import { CurrentUser } from '@/common/decorators/current-user.decorator';
 import { Body, Controller, Get, HttpCode, HttpStatus, Patch } from '@nestjs/common';
-import type { JwtVerifyClaims } from '../jwt/interfaces/jwtclaims.interface';
-import { UserService } from './user.service';
+import type { JwtVerifyClaims } from '../auth/jwt/interfaces/jwtclaims.interface';
+import { UsersService } from './users.service';
 import { ResponseMessage } from '@/common/decorators/response-message.decorator';
 import { ROLES } from '@/common/constants/roles.constants';
-import { Roles } from '../decorators/roles.decorator';
+import { Roles } from '../auth/decorators/roles.decorator';
 import { ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { UpdateProfileDto } from './dto/update-profile.dto';
@@ -14,8 +14,8 @@ import { UpdateProfileDto } from './dto/update-profile.dto';
   path: 'user',
   version: '1',
 })
-export class UserController {
-  constructor(private readonly userService: UserService) {}
+export class UsersController {
+  constructor(private readonly userService: UsersService) {}
   
   @Get('me')
   @Throttle({

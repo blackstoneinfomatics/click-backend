@@ -5,7 +5,6 @@ import { SessionModule } from './session/session.module';
 import { PassportModule } from '@nestjs/passport';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { JwtStrategy } from './strategies/jwt.strategy';
-import { UserModule } from './user/user.module';
 import { SessionGuard } from './guards/session.guard';
 import { RolesGuard } from './guards/roles.guard';
 
@@ -17,7 +16,6 @@ import { RolesGuard } from './guards/roles.guard';
     JwtModule,
     AuthenticationModule,
     SessionModule,
-    UserModule,
   ],
    providers: [
     JwtStrategy,
