@@ -46,4 +46,15 @@ export class AuthRequestHeadersDto {
     message: 'Invalid app version format.',
   })
   appVersion?: string;
+
+  // Country code (ISO 3166-1 alpha-2)
+  @IsOptional()
+  @Transform(({ value }) =>
+    typeof value === 'string' ? value.trim().toUpperCase() : value,
+  )
+  @IsString()
+  @Matches(/^[A-Z]{2}$/, {
+    message: 'Invalid country code. Use ISO 3166-1 alpha-2 format.',
+  })
+  countryCode?: string;
 }

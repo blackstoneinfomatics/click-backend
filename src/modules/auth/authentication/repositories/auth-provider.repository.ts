@@ -1,6 +1,6 @@
-import { Injectable } from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 import { PrismaService } from '@/infrastructure/database/prisma.service';
-import { AuthProviderType } from '@prisma/client';
+import { AuthProviderType, Prisma } from '@prisma/client';
 
 @Injectable()
 export class AuthProviderRepository {
@@ -83,4 +83,50 @@ export class AuthProviderRepository {
       },
     });
   }
+
+
+
+async createPhoneOtpProvider(
+  userId: string,
+  phoneNumber: string,
+) {
+  const existing = await this.findByProvider(
+    AuthProviderType.PHONE_OTP,
+    phoneNumber,
+  );
+
+  if (existing) {
+    if (existing.userId !== userId) {
+      throw new ConflictException(
+        'Phone number is already linked to another account',
+      );
+    }
+
+    return existing;
+  }
+
+  try {
+    return await this.prisma.authProvider.create({
+      data: {
+        userId,
+        provider: AuthProviderType.PHONE_OTP,
+        providerUserId: phoneNumber,
+        isPrimary: true,
+      },
+    });
+  } catch (error) {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === 'P2002'
+    ) {
+      throw new ConflictException(
+        'Phone number is already registered',
+      );
+    }
+
+    throw error;
+  }
+}
+
+
 }

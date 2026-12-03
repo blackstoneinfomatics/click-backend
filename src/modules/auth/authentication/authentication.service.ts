@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   HttpException,
   Injectable,
@@ -34,6 +35,8 @@ import { AuthRequestHeadersDto } from './dto/auth-request-headers.dto';
 import { SendOtpRequestDto } from './dto/send-otp-request.dto';
 import { OtpService } from '@/modules/otp/services/otp.service';
 import { VerifyOtpRequestDto } from './dto/verify-otp-request.dto';
+import { RegisterRequestDto } from './dto/register-request.dto';
+import { UsersService } from '@/modules/users/users.service';
 
 @Injectable()
 export class AuthenticationService {
@@ -45,6 +48,7 @@ export class AuthenticationService {
     private readonly session: SessionService,
     private readonly redis: RedisService,
     private readonly otpService: OtpService,
+    private readonly usersService: UsersService,
   ) {}
 
   async emailPasswordLogin(
@@ -464,7 +468,7 @@ export class AuthenticationService {
       }
 
       const hasExpectedRole = user.userRoles.some(
-        (userRole) => userRole.role.name === expectedRole,
+        (userRole) => userRole.role.code === expectedRole,
       );
 
       otpPurpose = hasExpectedRole
@@ -599,6 +603,129 @@ export class AuthenticationService {
           displayName: user.displayName,
           phoneNumber: user.phoneNumber,
           email: user.email,
+        },
+        tokens,
+      },
+    };
+  }
+
+  async register(
+    dto: RegisterRequestDto,
+    headers: AuthRequestHeadersDto,
+    requestMeta: {
+      ipAddress?: string;
+      userAgent?: string;
+      country?: string;
+    },
+  ) {
+    const authPlatform = headers.authPlatform;
+    const roleCode = PLATFORM_ROLE_MAP[authPlatform];
+
+    if (!['RIDER', 'DRIVER'].includes(roleCode)) {
+      throw new ForbiddenException(
+        'Registration is not allowed for this platform',
+      );
+    }
+
+    // 1. Consume OTP verification grant.
+    await this.otpService.consumeVerificationGrant({
+      verificationToken: dto.verificationToken,
+      destination: dto.phoneNumber,
+      channel: OtpChannel.SMS,
+      purpose: OtpPurpose.AUTH_REGISTER,
+      context: authPlatform,
+    });
+
+    // 2. Find requested role.
+    const role = await this.usersService.findRoleByCode(roleCode);
+
+    if (!role || !role.isActive || role.deletedAt) {
+      throw new BadRequestException('Requested role is unavailable');
+    }
+
+    // 3. Find existing user.
+    const existingUser = await this.usersService.findByPhoneNumber(
+      dto.phoneNumber,
+    );
+
+    if (
+      existingUser &&
+      (existingUser.deletedAt || existingUser.status !== 'ACTIVE')
+    ) {
+      throw new ForbiddenException('This account is not active');
+    }
+
+    if (existingUser) {
+      // 4A. Check existing role.
+      const hasActiveRole = existingUser.userRoles.some(
+        (userRole) =>
+          userRole.role.code === roleCode &&
+          userRole.isActive &&
+          !userRole.revokedAt,
+      );
+
+      if (hasActiveRole) {
+        throw new ConflictException(
+          'You are already registered for this platform',
+        );
+      }
+
+      // Assign or reactivate role.
+      await this.usersService.assignRoleToExistingUser(
+        existingUser.id,
+        role.id,
+      );
+    } else {
+      // 4B. Create new user.
+      await this.usersService.createUserWithRole({
+        phoneNumber: dto.phoneNumber,
+        firstName: dto.firstName,
+        lastName: dto.lastName,
+        email: dto.email?.toLowerCase(),
+        gender: dto.gender,
+        dateOfBirth: dto.dateOfBirth,
+        roleId: role.id,
+      });
+    }
+
+    // 5. Fetch user again with role relations.
+    const user = await this.usersService.findByPhoneNumber(dto.phoneNumber);
+
+    if (!user) {
+      throw new InternalServerErrorException('Unable to complete registration');
+    }
+
+    // 6. Create PHONE_OTP provider.
+    await this.authProviderRepository.createPhoneOtpProvider(
+      user.id,
+      dto.phoneNumber,
+    );
+
+    // 7. Create session and issue tokens.
+    const tokens = await this.issueTokensAndCreateSession({
+      user,
+      activeRoleId: role.id,
+      platform: authPlatform,
+      data: {
+        authPlatform,
+        deviceId: headers.deviceId,
+        appVersion: headers.appVersion,
+        ipAddress: requestMeta.ipAddress,
+        userAgent: requestMeta.userAgent,
+        country: requestMeta.country,
+      } as IssueTokensAndCreateSessionInput['data'],
+    });
+
+    return {
+      data: {
+        user: {
+          id: user.id,
+          userCode: user.userCode,
+          firstName: user.firstName,
+          lastName: user.lastName,
+          displayName: user.displayName,
+          phoneNumber: user.phoneNumber,
+          role: role.code,
         },
         tokens,
       },

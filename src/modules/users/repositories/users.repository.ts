@@ -175,4 +175,132 @@ export class UserRepository {
       throw error;
     }
   }
+
+  async findByPhoneNumber(phoneNumber: string) {
+    return this.prisma.user.findFirst({
+      where: {
+        phoneNumber,
+        deletedAt: null,
+      },
+      include: {
+        userRoles: {
+          where: {
+            isActive: true,
+            revokedAt: null,
+          },
+          include: {
+            role: true,
+          },
+        },
+      },
+    });
+  }
+
+  async findRoleByCode(roleCode: string) {
+    return this.prisma.role.findUnique({
+      where: {
+        code: roleCode,
+      },
+    });
+  }
+
+ async createUserWithRole(data: {
+  phoneNumber: string;
+  firstName: string;
+  lastName?: string;
+  email?: string;
+  gender?: Gender;
+  dateOfBirth?: Date;
+  roleId: string;
+}) {
+  return this.prisma.$transaction(async (tx) => {
+    const role = await tx.role.findFirst({
+      where: {
+        id: data.roleId,
+        isActive: true,
+        deletedAt: null,
+      },
+    });
+
+    if (!role || !['RIDER', 'DRIVER'].includes(role.code)) {
+      throw new BadRequestException('Invalid user role');
+    }
+
+    const userCode = await this.generateUserCode(tx);
+
+    const user = await tx.user.create({
+      data: {
+        userCode,
+        phoneNumber: data.phoneNumber,
+        firstName: data.firstName,
+        lastName: data.lastName,
+        displayName: [data.firstName, data.lastName]
+          .filter(Boolean)
+          .join(' '),
+        email: data.email?.toLowerCase(),
+        gender: data.gender,
+        dateOfBirth: data.dateOfBirth,
+        phoneVerified: true,
+        status: 'ACTIVE',
+      },
+    });
+
+    await tx.userRole.create({
+      data: {
+        userId: user.id,
+        roleId: role.id,
+        isActive: true,
+      },
+    });
+
+    return user;
+  });
+}
+
+  async assignRoleToExistingUser(userId: string, roleId: string) {
+    return this.prisma.$transaction(async (tx) => {
+      const existingRole = await tx.userRole.findUnique({
+        where: {
+          userId_roleId: {
+            userId,
+            roleId,
+          },
+        },
+      });
+
+      if (existingRole) {
+        if (existingRole.isActive && !existingRole.revokedAt) {
+          return existingRole;
+        }
+
+        return tx.userRole.update({
+          where: { id: existingRole.id },
+          data: {
+            isActive: true,
+            revokedAt: null,
+            revokedBy: null,
+            assignedAt: new Date(),
+          },
+        });
+      }
+
+      return tx.userRole.create({
+        data: {
+          userId,
+          roleId,
+          isActive: true,
+        },
+      });
+    });
+  }
+
+  private async generateUserCode(
+    tx: Prisma.TransactionClient,
+  ): Promise<string> {
+    const result = await tx.$queryRaw<{ id: bigint }[]>`
+    SELECT nextval('user_code_seq') AS id
+  `;
+
+    return `USR${result[0].id.toString().padStart(6, '0')}`;
+  }
 }

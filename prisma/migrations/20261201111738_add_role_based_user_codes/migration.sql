@@ -3,6 +3,7 @@
 CREATE SEQUENCE IF NOT EXISTS admin_user_code_seq START 1;
 CREATE SEQUENCE IF NOT EXISTS rider_user_code_seq START 1;
 CREATE SEQUENCE IF NOT EXISTS driver_user_code_seq START 1;
+CREATE SEQUENCE IF NOT EXISTS user_code_seq START 1;
 
 -- Add nullable column first
 ALTER TABLE "users"

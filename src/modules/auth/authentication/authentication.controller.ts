@@ -29,6 +29,7 @@ import { AuthRequestHeaders } from '../decorators/auth-request-headers.decorator
 import { AuthRequestHeadersDto } from './dto/auth-request-headers.dto';
 import { SendOtpRequestDto } from './dto/send-otp-request.dto';
 import { VerifyOtpRequestDto } from './dto/verify-otp-request.dto';
+import { RegisterRequestDto } from './dto/register-request.dto';
 
 @ApiTags('Authentication')
 @Controller({
@@ -55,6 +56,10 @@ export class AuthenticationController {
       ...body,
       ipAddress: request.ip,
       userAgent: request.headers['user-agent'] ?? undefined,
+      country:
+        typeof request.headers['x-country-code'] === 'string'
+          ? request.headers['x-country-code']
+          : undefined,
     };
 
     const tokens = await this.authService.emailPasswordLogin(data);
@@ -102,18 +107,96 @@ export class AuthenticationController {
 
   @Public()
   @Post('verify-otp')
-   @Throttle({
+  @Throttle({
     default: {
       limit: 5,
       ttl: 60000,
     },
   })
   @HttpCode(HttpStatus.OK)
+  @Public()
+  @Post('verify-otp')
+  @HttpCode(HttpStatus.OK)
   async verifyOtp(
     @Body() dto: VerifyOtpRequestDto,
+    @Res({ passthrough: true }) res: Response,
     @AuthRequestHeaders() headers: AuthRequestHeadersDto,
   ) {
-    return this.authService.verifyOtp(dto, headers);
+    const result = await this.authService.verifyOtp(dto, headers);
+
+    if (result.data.tokens) {
+      const now = Math.floor(Date.now() / 1000);
+      const isProduction = process.env.NODE_ENV === 'production';
+
+      res.cookie('accessToken', result.data.tokens.accessToken, {
+        httpOnly: true,
+        secure: isProduction,
+        sameSite: 'lax',
+        maxAge: Math.max(0, result.data.tokens.accessExp - now) * 1000,
+        path: '/',
+      });
+
+      res.cookie('refreshToken', result.data.tokens.refreshToken, {
+        httpOnly: true,
+        secure: isProduction,
+        sameSite: 'strict',
+        maxAge: Math.max(0, result.data.tokens.refreshExp - now) * 1000,
+        path: '/',
+      });
+    }
+
+    return {
+      requiresRegistration: result.data.requiresRegistration,
+      ...(result.data.user && {
+        user: result.data.user,
+      }),
+      ...(result.data.verificationToken && {
+        verificationToken: result.data.verificationToken,
+      }),
+    };
+  }
+
+  @Public()
+  @Post('register')
+  @HttpCode(HttpStatus.OK)
+  @ResponseMessage('Registration successful.')
+  async register(
+    @Body() dto: RegisterRequestDto,
+    @AuthRequestHeaders() headers: AuthRequestHeadersDto,
+    @Req() request: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const result = await this.authService.register(dto, headers, {
+      ipAddress: request.ip,
+      userAgent: request.headers['user-agent'] ?? undefined,
+      country:
+        typeof request.headers['x-country-code'] === 'string'
+          ? request.headers['x-country-code']
+          : undefined,
+    });
+
+    const now = Math.floor(Date.now() / 1000);
+    const isProduction = process.env.NODE_ENV === 'production';
+
+    res.cookie('accessToken', result.data.tokens.accessToken, {
+      httpOnly: true,
+      secure: isProduction,
+      sameSite: 'lax',
+      maxAge: Math.max(0, result.data.tokens.accessExp - now) * 1000,
+      path: '/',
+    });
+
+    res.cookie('refreshToken', result.data.tokens.refreshToken, {
+      httpOnly: true,
+      secure: isProduction,
+      sameSite: 'strict',
+      maxAge: Math.max(0, result.data.tokens.refreshExp - now) * 1000,
+      path: '/',
+    });
+
+    return {
+      user: result.data.user,
+    };
   }
 
   @Public()
