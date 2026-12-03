@@ -12,7 +12,7 @@ import { CreateActiveSessionDto } from './dto/create-active-session.dto';
 import { ActiveSessionResponseDto } from './dto/active-session-response.dto';
 import { CachedActiveSession } from './interfaces/active-session.interface';
 
-import { RedisKeys } from '@/infrastructure/redis/constants/redis-keys';
+import { AuthRedisKeys } from '@/infrastructure/redis/constants/redis-keys';
 import { RedisService } from '@/infrastructure/redis/redis.service';
 import { RotateSessionTokensDto } from './dto/rotate-session-tokens.dto';
 
@@ -96,17 +96,17 @@ export class SessionService {
     // Initialize token indexes and user session index.
     const results = await Promise.allSettled([
       this.redis.set(
-        RedisKeys.accessToken(sessionId),
+        AuthRedisKeys.accessToken(sessionId),
         accessTokenJti,
         accessTtl,
       ),
       this.redis.set(
-        RedisKeys.refreshToken(sessionId),
+        AuthRedisKeys.refreshToken(sessionId),
         refreshTokenJti,
         refreshTtl,
       ),
       this.redis.sadd(
-        RedisKeys.userSessions(userId),
+        AuthRedisKeys.userSessions(userId),
         sessionId,
       ),
     ]);
@@ -164,7 +164,7 @@ export class SessionService {
     };
 
     await this.redis.set(
-      RedisKeys.activeSession(session.id),
+      AuthRedisKeys.activeSession(session.id),
       JSON.stringify(cached),
       remainingTtl,
     );
@@ -215,12 +215,12 @@ export class SessionService {
 
     const results = await Promise.allSettled([
       this.redis.set(
-        RedisKeys.accessToken(sessionId),
+        AuthRedisKeys.accessToken(sessionId),
         accessTokenJti,
         accessTtl,
       ),
       this.redis.set(
-        RedisKeys.refreshToken(sessionId),
+        AuthRedisKeys.refreshToken(sessionId),
         refreshTokenJti,
         refreshTtl,
       ),
@@ -280,7 +280,7 @@ export class SessionService {
 
     try {
       sessionIds = await this.redis.smembers(
-        RedisKeys.userSessions(userId),
+        AuthRedisKeys.userSessions(userId),
       );
     } catch (error) {
       this.logger.error(
@@ -296,8 +296,8 @@ export class SessionService {
       ...sessionIds.map((sessionId) =>
         this.removeSessionKeys(sessionId),
       ),
-      this.redis.del(RedisKeys.userSessions(userId)),
-      this.redis.del(RedisKeys.devices(userId)),
+      this.redis.del(AuthRedisKeys.userSessions(userId)),
+      this.redis.del(AuthRedisKeys.devices(userId)),
     ]);
 
     cleanupResults.forEach((result) => {
@@ -407,25 +407,25 @@ export class SessionService {
 
       await Promise.all([
         this.redis.set(
-          RedisKeys.activeSession(sessionId),
+          AuthRedisKeys.activeSession(sessionId),
           JSON.stringify(cachedSession),
           data.refreshTtl,
         ),
 
         this.redis.set(
-          RedisKeys.accessToken(sessionId),
+          AuthRedisKeys.accessToken(sessionId),
           data.accessTokenJti,
           data.accessTtl,
         ),
 
         this.redis.set(
-          RedisKeys.refreshToken(sessionId),
+          AuthRedisKeys.refreshToken(sessionId),
           data.refreshTokenJti,
           data.refreshTtl,
         ),
 
         this.redis.sadd(
-          RedisKeys.userSessions(userId),
+          AuthRedisKeys.userSessions(userId),
           sessionId,
         ),
       ]);
@@ -455,7 +455,7 @@ export class SessionService {
     const results = await Promise.allSettled([
       this.removeSessionKeys(sessionId),
       this.redis.srem(
-        RedisKeys.userSessions(userId),
+        AuthRedisKeys.userSessions(userId),
         sessionId,
       ),
     ]);
@@ -477,9 +477,9 @@ export class SessionService {
     sessionId: string,
   ): Promise<void> {
     const results = await Promise.allSettled([
-      this.redis.del(RedisKeys.activeSession(sessionId)),
-      this.redis.del(RedisKeys.accessToken(sessionId)),
-      this.redis.del(RedisKeys.refreshToken(sessionId)),
+      this.redis.del(AuthRedisKeys.activeSession(sessionId)),
+      this.redis.del(AuthRedisKeys.accessToken(sessionId)),
+      this.redis.del(AuthRedisKeys.refreshToken(sessionId)),
     ]);
 
     results.forEach((result) => {

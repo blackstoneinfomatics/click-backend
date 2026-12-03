@@ -34,6 +34,7 @@ import { ThrottlerModule } from '@nestjs/throttler';
 import { AppThrottlerGuard } from './common/guards/throttler.guard';
 import { BullmqModule } from './infrastructure/bullmq/bullmq.module';
 import { EmailModule } from './infrastructure/email/email.module';
+import { OtpModule } from './modules/otp/otp.module';
 
 @Module({
   imports: [
@@ -76,6 +77,7 @@ import { EmailModule } from './infrastructure/email/email.module';
     HealthModule,
     BullmqModule,
     EmailModule,
+    OtpModule,
   ],
   controllers: [AppController],
   providers: [

@@ -6,9 +6,10 @@ import { JwtModule } from '../jwt/jwt.module';
 import { SessionModule } from '../session/session.module';
 import { PasswordResetRepository } from './repositories/password-reset.repository';
 import { PasswordResetService } from './password-reset.service';
+import { OtpModule } from '@/modules/otp/otp.module';
 
 @Module({
-  imports: [JwtModule,SessionModule],
+  imports: [JwtModule,SessionModule, OtpModule],
   providers: [AuthenticationService,AuthProviderRepository,PasswordResetRepository, PasswordResetService],
   controllers: [AuthenticationController],
   exports: [AuthenticationService],

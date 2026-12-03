@@ -25,6 +25,10 @@ import { Throttle } from '@nestjs/throttler';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
 import { PasswordResetService } from './password-reset.service';
 import { ConfirmForgotPasswordDto } from './dto/confirm-forgot-password.dto';
+import { AuthRequestHeaders } from '../decorators/auth-request-headers.decorator';
+import { AuthRequestHeadersDto } from './dto/auth-request-headers.dto';
+import { SendOtpRequestDto } from './dto/send-otp-request.dto';
+import { VerifyOtpRequestDto } from './dto/verify-otp-request.dto';
 
 @ApiTags('Authentication')
 @Controller({
@@ -76,6 +80,40 @@ export class AuthenticationController {
     });
 
     return null;
+  }
+
+  @Public()
+  @Post('send-otp')
+  @Throttle({
+    default: {
+      limit: 5,
+      ttl: 60000,
+    },
+  })
+  @HttpCode(HttpStatus.OK)
+  @ResponseMessage('OTP sent successfully.')
+  async sendOtp(
+    @Body() dto: SendOtpRequestDto,
+    @AuthRequestHeaders() headers: AuthRequestHeadersDto,
+  ) {
+    await this.authService.sendOtp(dto, headers);
+    return null;
+  }
+
+  @Public()
+  @Post('verify-otp')
+   @Throttle({
+    default: {
+      limit: 5,
+      ttl: 60000,
+    },
+  })
+  @HttpCode(HttpStatus.OK)
+  async verifyOtp(
+    @Body() dto: VerifyOtpRequestDto,
+    @AuthRequestHeaders() headers: AuthRequestHeadersDto,
+  ) {
+    return this.authService.verifyOtp(dto, headers);
   }
 
   @Public()

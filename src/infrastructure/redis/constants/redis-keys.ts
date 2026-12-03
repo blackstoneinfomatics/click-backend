@@ -1,4 +1,4 @@
-export const RedisKeys = {
+export const AuthRedisKeys = {
   // Access token JTI hash per session
   accessToken: (sessionId: string) => `auth:access:${sessionId}`,
 
@@ -18,13 +18,6 @@ export const RedisKeys = {
   // Optional device index
   devices: (userId: string) => `auth:user:${userId}:devices`,
 
-  // OTP keys (for the authentication module)
-  otp: (phoneNumber: string) => `auth:otp:${phoneNumber}`,
-
-  otpAttempts: (phoneNumber: string) => `auth:otp:${phoneNumber}:attempts`,
-
-  otpResend: (phoneNumber: string) => `auth:otp:${phoneNumber}:resend`,
-
   // Password Reset
   passwordReset: (tokenHash: string) => `auth:password-reset:${tokenHash}`,
 
@@ -33,3 +26,18 @@ export const RedisKeys = {
   passwordResetRateLimit: (userId: string) =>
     `auth:password-reset:rate:${userId}`,
 };
+
+
+export const OTP_REDIS_KEYS = {
+  CODE: (channel: string, purpose: string, destination: string) =>
+    `otp:${channel}:${purpose}:${destination}`,
+
+  ATTEMPTS: (channel: string, purpose: string, destination: string) =>
+    `otp:attempts:${channel}:${purpose}:${destination}`,
+
+  COOLDOWN: (channel: string, purpose: string, destination: string) =>
+    `otp:cooldown:${channel}:${purpose}:${destination}`,
+
+  VERIFIED: (channel: string, purpose: string, destination: string) =>
+    `otp:verified:${channel}:${purpose}:${destination}`,
+} as const;

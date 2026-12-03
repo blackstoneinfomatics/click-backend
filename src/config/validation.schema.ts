@@ -33,4 +33,20 @@ export const validationSchema = Joi.object({
 
   JWT_REFRESH_SECRET: Joi.string().optional(),
   JWT_REFRESH_EXPIRES_IN: Joi.string().default('7d'),
+
+  OTP_PROVIDER: Joi.string().valid('console', 'twilio').default('console'),
+
+  OTP_LENGTH: Joi.number().integer().min(4).max(8).default(6),
+
+  OTP_EXPIRY_SECONDS: Joi.number().integer().min(60).default(300),
+
+  OTP_RESEND_COOLDOWN_SECONDS: Joi.number().integer().min(30).default(60),
+
+  OTP_MAX_ATTEMPTS: Joi.number().integer().min(1).max(10).default(5),
+  OTP_VERIFICATION_TOKEN_EXPIRY_SECONDS: Joi.number()
+    .integer()
+    .min(60)
+    .default(300),
+
+  OTP_HASH_SECRET: Joi.string().min(64).required(),
 });

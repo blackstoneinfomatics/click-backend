@@ -9,7 +9,7 @@ import { Reflector } from '@nestjs/core';
 
 import { IS_PUBLIC_KEY } from '../../../common/decorators/public.decorator';
 import { RedisService } from '../../../infrastructure/redis/redis.service';
-import { RedisKeys } from '../../../infrastructure/redis/constants/redis-keys';
+import { AuthRedisKeys } from '../../../infrastructure/redis/constants/redis-keys';
 import { SessionService } from '../session/session.service';
 import { hashJti } from '../../../common/utils/hash-jti.util';
 
@@ -56,7 +56,7 @@ async canActivate(context: ExecutionContext): Promise<boolean> {
 
     // 1. Global logout validation.
     const revokedAt = await this.redis.get(
-      RedisKeys.revokedUser(user.sub),
+      AuthRedisKeys.revokedUser(user.sub),
     );
 
     if (revokedAt && user.iat < Number(revokedAt)) {
@@ -68,8 +68,8 @@ async canActivate(context: ExecutionContext): Promise<boolean> {
 
     // 3. Check Redis session and token cache.
     const [cachedHash, cachedSession] = await Promise.all([
-      this.redis.get(RedisKeys.accessToken(user.sessionId)),
-      this.redis.get(RedisKeys.activeSession(user.sessionId)),
+      this.redis.get(AuthRedisKeys.accessToken(user.sessionId)),
+      this.redis.get(AuthRedisKeys.activeSession(user.sessionId)),
     ]);
 
     if (cachedHash && typeof cachedSession === 'string') {
@@ -116,7 +116,7 @@ async canActivate(context: ExecutionContext): Promise<boolean> {
 
     if (remainingTtl > 0) {
       await this.redis.set(
-        RedisKeys.accessToken(user.sessionId),
+        AuthRedisKeys.accessToken(user.sessionId),
         incomingHash,
         remainingTtl,
       );

@@ -15,9 +15,12 @@ import { PLATFORM_ROLE_MAP } from '../constants/platform-role.map';
 import { AuthProviderRepository } from './repositories/auth-provider.repository';
 import { EmailPasswordLoginServiceDto } from './dto/email-password-login.service.dto';
 import { IssueTokensAndCreateSessionResponseDto } from './dto/issue-tokens-and-create-session-response.dto';
-import { RedisKeys } from '@/infrastructure/redis/constants/redis-keys';
+import { AuthRedisKeys } from '@/infrastructure/redis/constants/redis-keys';
 import { randomUUID } from 'crypto';
-import { JwtClaims, JwtVerifyClaims } from '../jwt/interfaces/jwtclaims.interface';
+import {
+  JwtClaims,
+  JwtVerifyClaims,
+} from '../jwt/interfaces/jwtclaims.interface';
 import { RedisService } from '@/infrastructure/redis/redis.service';
 import { JwtService } from '../jwt/jwt.service';
 import { SessionService } from '../session/session.service';
@@ -25,8 +28,12 @@ import { CreateActiveSessionDto } from '../session/dto/create-active-session.dto
 import { IssueTokensAndCreateSessionInput } from './interfaces/issue-tokens-and-create-session.input';
 import { GetTokenDto } from './dto/get-token.service.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
-
-// Import your actual session/token service types and dependencies.
+import { OtpChannel } from '@/common/enums/otp-channel.enum';
+import { OtpPurpose } from '@/common/enums/otp-purpose.enum';
+import { AuthRequestHeadersDto } from './dto/auth-request-headers.dto';
+import { SendOtpRequestDto } from './dto/send-otp-request.dto';
+import { OtpService } from '@/modules/otp/services/otp.service';
+import { VerifyOtpRequestDto } from './dto/verify-otp-request.dto';
 
 @Injectable()
 export class AuthenticationService {
@@ -37,6 +44,7 @@ export class AuthenticationService {
     private readonly jwtService: JwtService,
     private readonly session: SessionService,
     private readonly redis: RedisService,
+    private readonly otpService: OtpService,
   ) {}
 
   async emailPasswordLogin(
@@ -363,67 +371,237 @@ export class AuthenticationService {
     };
   }
 
+  async changePassword(userId: string, data: ChangePasswordDto): Promise<void> {
+    const authProvider =
+      await this.authProviderRepository.findByUserAndProvider(
+        userId,
+        AuthProviderType.EMAIL_PASSWORD,
+      );
 
-async changePassword(
-  userId: string,
-  data: ChangePasswordDto,
-): Promise<void> {
+    if (!authProvider?.passwordHash) {
+      throw new ForbiddenException(
+        'Email/password authentication is not configured for this account.',
+      );
+    }
 
-  const authProvider =
-    await this.authProviderRepository.findByUserAndProvider(
-      userId,
-      AuthProviderType.EMAIL_PASSWORD,
+    const isPasswordValid = await argon2.verify(
+      authProvider.passwordHash,
+      data.currentPassword,
     );
 
-  if (!authProvider?.passwordHash) {
-    throw new ForbiddenException(
-      'Email/password authentication is not configured for this account.',
+    if (!isPasswordValid) {
+      throw new UnauthorizedException('Current password is incorrect.');
+    }
+
+    const isSamePassword = await argon2.verify(
+      authProvider.passwordHash,
+      data.newPassword,
     );
-  }
 
-  const isPasswordValid = await argon2.verify(
-    authProvider.passwordHash,
-    data.currentPassword,
-  );
+    if (isSamePassword) {
+      throw new BadRequestException(
+        'New password must be different from the current password.',
+      );
+    }
 
-  if (!isPasswordValid) {
-    throw new UnauthorizedException('Current password is incorrect.');
-  }
+    const newPasswordHash = await argon2.hash(data.newPassword);
 
-  const isSamePassword = await argon2.verify(
-    authProvider.passwordHash,
-    data.newPassword,
-  );
-
-  if (isSamePassword) {
-    throw new BadRequestException(
-      'New password must be different from the current password.',
+    const updated = await this.authProviderRepository.updatePasswordHash(
+      authProvider.id,
+      authProvider.passwordHash,
+      newPasswordHash,
     );
+
+    if (updated.count !== 1) {
+      throw new BadRequestException(
+        'Password was changed by another request. Please try again.',
+      );
+    }
+
+    await this.session.revokeAllUserSessions(userId);
+
+    this.logger.log(`Password changed successfully for user ${userId}`);
   }
-
-  const newPasswordHash = await argon2.hash(data.newPassword);
-
-  const updated = await this.authProviderRepository.updatePasswordHash(
-    authProvider.id,
-    authProvider.passwordHash,
-    newPasswordHash,
-  );
-
-  if (updated.count !== 1) {
-    throw new BadRequestException(
-      'Password was changed by another request. Please try again.',
-    );
-  }
-
-  await this.session.revokeAllUserSessions(userId);
-
-  this.logger.log(`Password changed successfully for user ${userId}`);
-}
 
   async logout(userId: string, sessionId: string): Promise<void> {
     await this.session.revokeSession(sessionId, userId);
   }
   async logoutAll(userId: string): Promise<void> {
     await this.session.revokeAllUserSessions(userId);
+  }
+
+  async sendOtp(dto: SendOtpRequestDto, headers: AuthRequestHeadersDto) {
+    const { phoneNumber } = dto;
+    const { authPlatform } = headers;
+
+    const expectedRole = PLATFORM_ROLE_MAP[authPlatform];
+
+    if (!expectedRole || authPlatform === AuthPlatform.SUPER_ADMIN_WEB) {
+      throw new BadRequestException('Invalid authentication platform.');
+    }
+
+    // 2. Find authentication provider using phone number.
+    const authProvider = await this.authProviderRepository.findByProvider(
+      AuthProviderType.PHONE_OTP,
+      phoneNumber,
+    );
+
+    let otpPurpose: OtpPurpose;
+
+    if (!authProvider) {
+      otpPurpose = OtpPurpose.AUTH_REGISTER;
+    } else {
+      const user = authProvider.user;
+
+      if (
+        authProvider.deletedAt ||
+        user.deletedAt ||
+        user.status !== UserStatus.ACTIVE
+      ) {
+        throw new UnauthorizedException(
+          'Unable to process authentication request.',
+        );
+      }
+
+      const hasExpectedRole = user.userRoles.some(
+        (userRole) => userRole.role.name === expectedRole,
+      );
+
+      otpPurpose = hasExpectedRole
+        ? OtpPurpose.AUTH_LOGIN
+        : OtpPurpose.AUTH_REGISTER;
+    }
+
+    await this.otpService.sendOtp({
+      destination: phoneNumber,
+      channel: OtpChannel.SMS,
+      purpose: otpPurpose,
+    });
+  }
+
+  async verifyOtp(dto: VerifyOtpRequestDto, headers: AuthRequestHeadersDto) {
+    const { phoneNumber, otp } = dto;
+    const { authPlatform, deviceId, appVersion } = headers;
+
+    const expectedRole = PLATFORM_ROLE_MAP[authPlatform];
+
+    if (!expectedRole || authPlatform === AuthPlatform.SUPER_ADMIN_WEB) {
+      throw new BadRequestException('Invalid authentication platform.');
+    }
+
+    // 1. Find phone authentication provider.
+    const authProvider = await this.authProviderRepository.findByProvider(
+      AuthProviderType.PHONE_OTP,
+      phoneNumber,
+    );
+
+    let otpPurpose = OtpPurpose.AUTH_REGISTER;
+
+    if (authProvider) {
+      const user = authProvider.user;
+
+      if (
+        authProvider.deletedAt ||
+        user.deletedAt ||
+        user.status !== UserStatus.ACTIVE
+      ) {
+        throw new UnauthorizedException(
+          'Unable to process authentication request.',
+        );
+      }
+
+      // 2. Check requested application role.
+      const activeRole = user.userRoles.find(
+        (userRole) =>
+          userRole.role.code === expectedRole &&
+          userRole.isActive &&
+          !userRole.revokedAt &&
+          userRole.role.isActive &&
+          !userRole.role.deletedAt,
+      );
+
+      otpPurpose = activeRole
+        ? OtpPurpose.AUTH_LOGIN
+        : OtpPurpose.AUTH_REGISTER;
+    }
+
+    // 3. Verify OTP.
+    const verification = await this.otpService.verifyOtp({
+      destination: phoneNumber,
+      channel: OtpChannel.SMS,
+      purpose: otpPurpose,
+      otp,
+      context: authPlatform,
+    });
+
+    // 4. Registration required.
+    if (otpPurpose === OtpPurpose.AUTH_REGISTER) {
+      return {
+        message: 'OTP verified. Please complete your registration.',
+        data: {
+          requiresRegistration: true,
+          verificationToken: verification.verificationToken,
+        },
+      };
+    }
+
+    // 5. Consume login verification grant.
+    await this.otpService.consumeVerificationGrant({
+      verificationToken: verification.verificationToken,
+      destination: phoneNumber,
+      channel: OtpChannel.SMS,
+      purpose: OtpPurpose.AUTH_LOGIN,
+      context: authPlatform,
+    });
+
+    if (!authProvider) {
+      throw new UnauthorizedException(
+        'Unable to process authentication request.',
+      );
+    }
+
+    const user = authProvider.user;
+
+    const activeRole = user.userRoles.find(
+      (userRole) =>
+        userRole.role.code === expectedRole &&
+        userRole.isActive &&
+        !userRole.revokedAt &&
+        userRole.role.isActive &&
+        !userRole.role.deletedAt,
+    );
+
+    if (!activeRole) {
+      throw new UnauthorizedException(
+        'Access not assigned for this application.',
+      );
+    }
+
+    // 6. Create session and issue tokens.
+    const tokens = await this.issueTokensAndCreateSession({
+      user,
+      activeRoleId: activeRole.roleId,
+      platform: authPlatform,
+      data: {
+        authPlatform,
+        deviceId,
+        appVersion,
+      } as IssueTokensAndCreateSessionInput['data'],
+    });
+
+    // 7. Successful login.
+    return {
+      message: 'Login successful.',
+      data: {
+        requiresRegistration: false,
+        user: {
+          id: user.id,
+          displayName: user.displayName,
+          phoneNumber: user.phoneNumber,
+          email: user.email,
+        },
+        tokens,
+      },
+    };
   }
 }

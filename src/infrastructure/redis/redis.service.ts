@@ -1,4 +1,3 @@
-
 import {
   Injectable,
   Logger,
@@ -9,16 +8,12 @@ import { ConfigService } from '@nestjs/config';
 import Redis from 'ioredis';
 
 @Injectable()
-export class RedisService
-  implements OnModuleInit, OnModuleDestroy
-{
+export class RedisService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(RedisService.name);
 
   private client!: Redis;
 
-  constructor(
-    private readonly configService: ConfigService,
-  ) {}
+  constructor(private readonly configService: ConfigService) {}
 
   async onModuleInit(): Promise<void> {
     const redisUrl = this.configService.get<string>('redis.url');
@@ -93,15 +88,9 @@ export class RedisService
   // Key-Value Operations
   // ---------------------------
 
-  async set(
-    key: string,
-    value: unknown,
-    ttlSeconds?: number,
-  ): Promise<void> {
+  async set(key: string, value: unknown, ttlSeconds?: number): Promise<void> {
     const serialized =
-      typeof value === 'string'
-        ? value
-        : JSON.stringify(value);
+      typeof value === 'string' ? value : JSON.stringify(value);
 
     if (serialized === undefined) {
       throw new Error(`Cannot serialize Redis value for key: ${key}`);
@@ -194,17 +183,11 @@ export class RedisService
   // Socket Mapping Helpers
   // ---------------------------
 
-  async addSocket(
-    key: string,
-    socketId: string,
-  ): Promise<number> {
+  async addSocket(key: string, socketId: string): Promise<number> {
     return this.sadd(key, socketId);
   }
 
-  async removeSocket(
-    key: string,
-    socketId: string,
-  ): Promise<number> {
+  async removeSocket(key: string, socketId: string): Promise<number> {
     return this.srem(key, socketId);
   }
 
@@ -216,12 +199,8 @@ export class RedisService
     return this.del(key);
   }
 
-
-async incrementWithExpiry(
-  key: string,
-  ttlSeconds: number,
-): Promise<number> {
-  const script = `
+  async incrementWithExpiry(key: string, ttlSeconds: number): Promise<number> {
+    const script = `
     local count = redis.call('INCR', KEYS[1])
 
     if count == 1 then
@@ -231,14 +210,39 @@ async incrementWithExpiry(
     return count
   `;
 
-  const result = await this.client.eval(
-    script,
-    1,
-    key,
-    ttlSeconds,
-  );
+    const result = await this.client.eval(script, 1, key, ttlSeconds);
 
-  return Number(result);
-}
+    return Number(result);
+  }
 
+  async evalScript<T = unknown>(
+    script: string,
+    keys: string[],
+    args: Array<string | number> = [],
+  ): Promise<T> {
+    const result = await this.client.eval(
+      script,
+      keys.length,
+      ...keys,
+      ...args.map(String),
+    );
+
+    return result as T;
+  }
+
+  async setIfNotExists(
+    key: string,
+    value: string,
+    ttlSeconds: number,
+  ): Promise<boolean> {
+    const result = await this.client.set(key, value, 'EX', ttlSeconds, 'NX');
+
+    return result === 'OK';
+  }
+
+  async deleteMany(...keys: string[]): Promise<number> {
+    if (!keys.length) return 0;
+
+    return this.client.del(...keys);
+  }
 }

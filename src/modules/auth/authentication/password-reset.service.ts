@@ -15,7 +15,7 @@ import { AuthProviderRepository } from './repositories/auth-provider.repository'
 import { PasswordResetRepository } from './repositories/password-reset.repository';
 
 import { RedisService } from '@/infrastructure/redis/redis.service';
-import { RedisKeys } from '@/infrastructure/redis/constants/redis-keys';
+import { AuthRedisKeys } from '@/infrastructure/redis/constants/redis-keys';
 
 import { EmailService } from '@/infrastructure/email/email.service';
 import { SessionService } from '../session/session.service';
@@ -90,7 +90,7 @@ export class PasswordResetService {
 
     // Atomic rate limiting: 5 requests per hour.
     const rateLimitKey =
-      RedisKeys.passwordResetRateLimit(user.id);
+      AuthRedisKeys.passwordResetRateLimit(user.id);
 
     const requestCount = await this.redis.incrementWithExpiry(
       rateLimitKey,
@@ -113,7 +113,7 @@ export class PasswordResetService {
     );
 
     const userReferenceKey =
-      RedisKeys.passwordResetUser(user.id);
+      AuthRedisKeys.passwordResetUser(user.id);
 
     // Retrieve previous recovery token reference.
     const previousTokenHash =
@@ -127,13 +127,13 @@ export class PasswordResetService {
     );
 
     const tokenCacheKey =
-      RedisKeys.passwordReset(tokenHash);
+      AuthRedisKeys.passwordReset(tokenHash);
 
     try {
       // Remove old Redis token reference.
       if (previousTokenHash) {
         await this.redis.del(
-          RedisKeys.passwordReset(previousTokenHash),
+          AuthRedisKeys.passwordReset(previousTokenHash),
         );
       }
 
@@ -232,7 +232,7 @@ export class PasswordResetService {
       .digest('hex');
 
     const tokenCacheKey =
-      RedisKeys.passwordReset(tokenHash);
+      AuthRedisKeys.passwordReset(tokenHash);
 
     // PostgreSQL remains the source of truth.
     const resetToken =
@@ -248,7 +248,7 @@ export class PasswordResetService {
 
     // Check latest recovery request.
     const userReferenceKey =
-      RedisKeys.passwordResetUser(resetToken.userId);
+      AuthRedisKeys.passwordResetUser(resetToken.userId);
 
     const latestTokenHash =
       await this.redis.get<string>(userReferenceKey);

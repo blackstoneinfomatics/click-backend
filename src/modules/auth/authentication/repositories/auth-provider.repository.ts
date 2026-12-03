@@ -32,6 +32,31 @@ export class AuthProviderRepository {
     });
   }
 
+  async findActivePhoneProvider(providerUserId: string) {
+  return this.prisma.authProvider.findFirst({
+    where: {
+      provider: AuthProviderType.PHONE_OTP,
+      providerUserId,
+      deletedAt: null,
+    },
+    include: {
+      user: {
+        include: {
+          userRoles: {
+            where: {
+              isActive: true,
+              revokedAt: null,
+            },
+            include: {
+              role: true,
+            },
+          },
+        },
+      },
+    },
+  });
+}
+
   async findByUserAndProvider(userId: string, provider: AuthProviderType) {
     return this.prisma.authProvider.findFirst({
       where: {
