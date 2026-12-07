@@ -1,0 +1,1 @@
+DROP INDEX IF EXISTS "service_areas_boundary_gix";

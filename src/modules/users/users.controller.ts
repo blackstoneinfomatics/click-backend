@@ -8,6 +8,8 @@ import { Roles } from '../auth/decorators/roles.decorator';
 import { ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { UpdateProfileDto } from './dto/update-profile.dto';
+import { AuditLog } from '@/common/decorators/audit-log.decorator';
+import { AuditAction } from '@prisma/client';
 
 @ApiTags('User')
 @Controller({
@@ -25,6 +27,11 @@ export class UsersController {
     },
   })
   @Roles(ROLES.DRIVER, ROLES.SUPER_ADMIN, ROLES.RIDER)
+   @AuditLog({
+    module: 'USER_MANAGEMENT',
+    entity: 'USER',
+    action: AuditAction.ACTIVATE,
+  })
   @HttpCode(HttpStatus.OK)
   @ResponseMessage('User information retrieved successfully.')
   async getCurrentUser(@CurrentUser() user: JwtVerifyClaims) {

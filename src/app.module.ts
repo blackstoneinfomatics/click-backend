@@ -35,6 +35,7 @@ import { AppThrottlerGuard } from './common/guards/throttler.guard';
 import { BullmqModule } from './infrastructure/bullmq/bullmq.module';
 import { EmailModule } from './infrastructure/email/email.module';
 import { OtpModule } from './modules/otp/otp.module';
+import { AuditLogModule } from './common/audit-log/audit-log.module';
 
 @Module({
   imports: [
@@ -48,11 +49,11 @@ import { OtpModule } from './modules/otp/otp.module';
           abortEarly: false,
         },
       },
-      envFilePath: '.env',
+      envFilePath: [`.env.${process.env.NODE_ENV || 'development'}`, '.env'],
     }),
-     ThrottlerModule.forRoot([
+    ThrottlerModule.forRoot([
       {
-        ttl: 60000, 
+        ttl: 60000,
         limit: 100,
       },
     ]),
@@ -78,6 +79,7 @@ import { OtpModule } from './modules/otp/otp.module';
     BullmqModule,
     EmailModule,
     OtpModule,
+    AuditLogModule,
   ],
   controllers: [AppController],
   providers: [

@@ -1,11 +1,14 @@
 generator client {
-  provider = "prisma-client-js"
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
 }
 
 datasource db {
-  provider  = "postgresql"
-  url       = env("DATABASE_URL")
-  directUrl = env("DIRECT_URL")
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  directUrl  = env("DIRECT_URL")
+  shadowDatabaseUrl = env("SHADOW_DATABASE_URL")
+  extensions = [postgis]
 }
 
 enum UserStatus {
@@ -33,6 +36,64 @@ enum Gender {
   FEMALE
   OTHER
   PREFER_NOT_TO_SAY
+}
+
+enum ServiceAreaStatus {
+  ACTIVE
+  INACTIVE
+  ARCHIVED
+
+  @@map("service_area_status")
+}
+
+enum ServiceAreaDay {
+  MONDAY
+  TUESDAY
+  WEDNESDAY
+  THURSDAY
+  FRIDAY
+  SATURDAY
+  SUNDAY
+
+  @@map("service_area_day")
+}
+
+enum ServiceAreaOverrideType {
+  CLOSED
+  OPEN
+
+  @@map("service_area_override_type")
+}
+
+enum ServiceAreaOverrideSource {
+  SCHEDULED
+  EMERGENCY
+
+  @@map("service_area_override_source")
+}
+
+enum AuditAction {
+  CREATE
+  UPDATE
+  DELETE
+  ACTIVATE
+  DEACTIVATE
+  APPROVE
+  REJECT
+  SUSPEND
+  RESTORE
+  LOGIN
+  LOGOUT
+  PERMISSION_CHANGE
+
+  @@map("audit_action")
+}
+
+enum AuditStatus {
+  SUCCESS
+  FAILURE
+
+  @@map("audit_status")
 }
 
 model User {
@@ -191,4 +252,124 @@ model PasswordResetToken {
   @@index([userId])
   @@index([expiresAt])
   @@map("password_reset_tokens")
+}
+
+model ServiceArea {
+  id   String @id @default(uuid()) @db.Uuid
+  code String @unique @db.VarChar(30)
+  name String @db.VarChar(100)
+
+  country     String @db.VarChar(100)
+  countryCode String @db.VarChar(2)
+  state       String @db.VarChar(100)
+  stateCode   String @db.VarChar(10)
+  city        String @db.VarChar(100)
+
+  timezone String @db.VarChar(100)
+
+  boundary Unsupported("geometry(MultiPolygon, 4326)")
+
+  is24x7 Boolean           @default(true)
+  status ServiceAreaStatus @default(INACTIVE)
+
+  createdById String? @db.Uuid
+  updatedById String? @db.Uuid
+
+  createdAt DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(6)
+  deletedAt DateTime? @db.Timestamptz(6)
+
+  operatingHours  ServiceAreaOperatingHour[]
+  overrides       ServiceAreaOverride[]
+  boundaryHistory ServiceAreaBoundaryHistory[]
+
+  @@index([city, stateCode, countryCode])
+  @@index([status, deletedAt])
+  @@map("service_areas")
+}
+
+model ServiceAreaOperatingHour {
+  id            String         @id @default(uuid()) @db.Uuid
+  serviceAreaId String         @db.Uuid
+  dayOfWeek     ServiceAreaDay
+
+  isClosed  Boolean   @default(false)
+  openTime  DateTime? @db.Time(0)
+  closeTime DateTime? @db.Time(0)
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  serviceArea ServiceArea @relation(fields: [serviceAreaId], references: [id], onDelete: Restrict)
+
+  @@unique([serviceAreaId, dayOfWeek])
+  @@map("service_area_operating_hours")
+}
+
+model ServiceAreaOverride {
+  id            String @id @default(uuid()) @db.Uuid
+  serviceAreaId String @db.Uuid
+
+  type   ServiceAreaOverrideType
+  source ServiceAreaOverrideSource
+
+  startsAt DateTime  @db.Timestamptz(6)
+  endsAt   DateTime? @db.Timestamptz(6)
+
+  reason      String? @db.VarChar(500)
+  createdById String? @db.Uuid
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  serviceArea ServiceArea @relation(fields: [serviceAreaId], references: [id], onDelete: Restrict)
+
+  @@index([serviceAreaId, startsAt, endsAt])
+  @@map("service_area_overrides")
+}
+
+model ServiceAreaBoundaryHistory {
+  id            String @id @default(uuid()) @db.Uuid
+  serviceAreaId String @db.Uuid
+
+  version         Int
+  boundaryGeoJson Json    @db.JsonB
+  changeReason    String? @db.VarChar(500)
+  changedById     String? @db.Uuid
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  serviceArea ServiceArea @relation(fields: [serviceAreaId], references: [id], onDelete: Restrict)
+
+  @@unique([serviceAreaId, version])
+  @@index([serviceAreaId, createdAt])
+  @@map("service_area_boundary_history")
+}
+
+
+model AdminAuditLog {
+  id          String      @id @default(uuid()) @db.Uuid
+  adminId     String      @db.Uuid
+
+  module      String      @db.VarChar(50)
+  entity      String      @db.VarChar(100)
+  entityId    String?     @db.VarChar(100)
+
+  action      AuditAction
+  status      AuditStatus @default(SUCCESS)
+
+  oldValues   Json?       @db.JsonB
+  newValues   Json?       @db.JsonB
+
+  description String?     @db.VarChar(500)
+
+  ipAddress   String?     @db.VarChar(45)
+  userAgent   String?     @db.Text
+
+  createdAt   DateTime    @default(now()) @db.Timestamptz(6)
+
+  @@index([adminId, createdAt])
+  @@index([module, entityId])
+  @@index([action, createdAt])
+  @@map("admin_audit_logs")
 }
