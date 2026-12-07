@@ -36,6 +36,7 @@ import { BullmqModule } from './infrastructure/bullmq/bullmq.module';
 import { EmailModule } from './infrastructure/email/email.module';
 import { OtpModule } from './modules/otp/otp.module';
 import { AuditLogModule } from './common/audit-log/audit-log.module';
+import { ServiceAreaModule } from './modules/service-area/service-area.module';
 
 @Module({
   imports: [
@@ -80,6 +81,7 @@ import { AuditLogModule } from './common/audit-log/audit-log.module';
     EmailModule,
     OtpModule,
     AuditLogModule,
+    ServiceAreaModule,
   ],
   controllers: [AppController],
   providers: [
