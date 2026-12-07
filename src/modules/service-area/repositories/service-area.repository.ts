@@ -2,6 +2,9 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '@/infrastructure/database/prisma.service';
 import { GeoJSONMultiPolygon } from '../interfaces/geojson.interface';
+import { getPagination, createPaginatedResult } from '@/common/utils/pagination.util';
+import { buildSortOrder } from '@/common/utils/sort.util';
+import { QueryServiceAreaDto } from '../dto/query-service-area.dto';
 
 @Injectable()
 export class ServiceAreaRepository {
@@ -214,4 +217,169 @@ export class ServiceAreaRepository {
       )
     `;
   }
+
+  async findAll(query: QueryServiceAreaDto) {
+  const {
+    page,
+    limit,
+    search,
+    status,
+    countryCode,
+    country,
+    state,
+    city,
+    sortBy = 'createdAt',
+    sortOrder = 'desc',
+  } = query;
+
+  const { skip, take } = getPagination(query);
+
+  const where: Prisma.ServiceAreaWhereInput = {
+    deletedAt: null,
+
+    ...(status && { status }),
+
+    ...(countryCode && { countryCode }),
+
+    ...(country && {
+      country: {
+        contains: country,
+        mode: 'insensitive',
+      },
+    }),
+
+    ...(state && {
+      state: {
+        contains: state,
+        mode: 'insensitive',
+      },
+    }),
+
+    ...(city && {
+      city: {
+        contains: city,
+        mode: 'insensitive',
+      },
+    }),
+
+    ...(search && {
+      OR: [
+        { name: { contains: search, mode: 'insensitive' } },
+        { code: { contains: search, mode: 'insensitive' } },
+      ],
+    }),
+  };
+
+  const orderBy = buildSortOrder(
+    sortBy,
+    sortOrder,
+    ['createdAt', 'updatedAt', 'name', 'code'] as const,
+    'createdAt',
+  );
+
+  const [items, totalItems] = await this.prisma.$transaction([
+    this.prisma.serviceArea.findMany({
+      where,
+      skip,
+      take,
+      orderBy,
+      select: {
+        id: true,
+        code: true,
+        name: true,
+        country: true,
+        countryCode: true,
+        state: true,
+        stateCode: true,
+        city: true,
+        timezone: true,
+        is24x7: true,
+        status: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    }),
+    this.prisma.serviceArea.count({ where }),
+  ]);
+
+  return createPaginatedResult(items, totalItems, page, limit);
+}
+
+async findById(id: string) {
+  const result = await this.prisma.$queryRaw<
+    {
+      id: string;
+      code: string;
+      name: string;
+      country: string;
+      countryCode: string;
+      state: string;
+      stateCode: string;
+      city: string;
+      timezone: string;
+      is24x7: boolean;
+      status: string;
+      boundary: object;
+      createdAt: Date;
+      updatedAt: Date;
+    }[]
+  >`
+    SELECT
+      id,
+      code,
+      name,
+      country,
+      "countryCode",
+      state,
+      "stateCode",
+      city,
+      timezone,
+      "is24x7",
+      status::text AS status,
+      ST_AsGeoJSON(boundary)::json AS boundary,
+      "createdAt",
+      "updatedAt"
+    FROM service_areas
+    WHERE id = ${id}::uuid
+      AND "deletedAt" IS NULL
+    LIMIT 1
+  `;
+
+  return result[0] ?? null;
+}
+
+async update(
+  id: string,
+  data: {
+    name?: string;
+    country?: string;
+    countryCode?: string;
+    state?: string;
+    stateCode?: string;
+    city?: string;
+    is24x7?: boolean;
+  },
+) {
+  return this.prisma.serviceArea.update({
+    where: {
+      id,
+      deletedAt: null,
+    },
+    data,
+    select: {
+      id: true,
+      code: true,
+      name: true,
+      country: true,
+      countryCode: true,
+      state: true,
+      stateCode: true,
+      city: true,
+      timezone: true,
+      is24x7: true,
+      status: true,
+      updatedAt: true,
+    },
+  });
+}
 }

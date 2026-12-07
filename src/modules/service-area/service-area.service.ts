@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ConflictException,
   Injectable,
+  NotFoundException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { iso31661 } from 'iso-3166';
@@ -12,12 +13,12 @@ import { CreateServiceAreaDto } from './dto/create-service-area.dto';
 import { GeoJSONMultiPolygon } from './interfaces/geojson.interface';
 import { validateMultiPolygon } from './validators/geojson.validator';
 import { generateCityCode } from './utils/city-code.util';
+import { QueryServiceAreaDto } from './dto/query-service-area.dto';
+import { UpdateServiceAreaDto } from './dto/update-service-area.dto';
 
 @Injectable()
 export class ServiceAreaService {
-  constructor(
-    private readonly repository: ServiceAreaRepository,
-  ) {}
+  constructor(private readonly serviceAreaRepository: ServiceAreaRepository) {}
 
   async create(dto: CreateServiceAreaDto, adminId: string) {
     if (!adminId) {
@@ -31,9 +32,7 @@ export class ServiceAreaService {
     const countryCode = dto.countryCode.trim().toUpperCase();
 
     const country = iso31661.find(
-      (item) =>
-        item.alpha2 === countryCode &&
-        item.state === 'assigned',
+      (item) => item.alpha2 === countryCode && item.state === 'assigned',
     );
 
     if (!country) {
@@ -48,21 +47,16 @@ export class ServiceAreaService {
       throw new BadRequestException('Invalid state code');
     }
 
-    const prefix = [
-      country.alpha3,
-      stateCode,
-      cityCode,
-    ].join('-');
+    const prefix = [country.alpha3, stateCode, cityCode].join('-');
 
     try {
       // 4. Execute all database operations atomically.
-      return await this.repository.transaction(async (tx) => {
+      return await this.serviceAreaRepository.transaction(async (tx) => {
         // Validate geometry in PostGIS.
-        const geometry =
-          await this.repository.validateBoundary(
-            tx,
-            dto.boundary,
-          );
+        const geometry = await this.serviceAreaRepository.validateBoundary(
+          tx,
+          dto.boundary,
+        );
 
         if (!geometry?.isValid || geometry.isEmpty) {
           throw new BadRequestException(
@@ -73,25 +67,21 @@ export class ServiceAreaService {
         }
 
         // Resolve timezone from a point inside the polygon.
-        const point = await this.repository.getBoundaryPoint(
+        const point = await this.serviceAreaRepository.getBoundaryPoint(
           tx,
           dto.boundary,
         );
 
-        const timezone = tzLookup(
-          point.latitude,
-          point.longitude,
-        );
+        const timezone = tzLookup(point.latitude, point.longitude);
 
         // Generate service area code.
-        const code =
-          await this.repository.generateServiceAreaCode(
-            tx,
-            prefix,
-          );
+        const code = await this.serviceAreaRepository.generateServiceAreaCode(
+          tx,
+          prefix,
+        );
 
         // Insert service area.
-        const serviceArea = await this.repository.create(tx, {
+        const serviceArea = await this.serviceAreaRepository.create(tx, {
           code,
           name: dto.name.trim(),
           country: dto.country.trim(),
@@ -106,7 +96,7 @@ export class ServiceAreaService {
         });
 
         // Save initial boundary history.
-        await this.repository.createBoundaryHistory(tx, {
+        await this.serviceAreaRepository.createBoundaryHistory(tx, {
           serviceAreaId: serviceArea.id,
           boundary: dto.boundary,
           adminId,
@@ -122,15 +112,12 @@ export class ServiceAreaService {
     }
   }
 
-
   private handleDatabaseError(error: unknown): never {
     if (
       error instanceof Prisma.PrismaClientKnownRequestError &&
       error.code === 'P2010'
     ) {
-      const meta = error.meta as
-        | { code?: string }
-        | undefined;
+      const meta = error.meta as { code?: string } | undefined;
 
       if (meta?.code === '23P01') {
         throw new ConflictException(
@@ -141,4 +128,27 @@ export class ServiceAreaService {
 
     throw error;
   }
+
+  async findAll(query: QueryServiceAreaDto) {
+    return this.serviceAreaRepository.findAll(query);
+  }
+
+  async findById(id: string) {
+  const serviceArea = await this.serviceAreaRepository.findById(id);
+
+  if (!serviceArea) {
+    throw new NotFoundException('Service area not found.');
+  }
+
+  return serviceArea;
+}
+async update(id: string, dto: UpdateServiceAreaDto) {
+  const existing = await this.serviceAreaRepository.findById(id);
+
+  if (!existing) {
+    throw new NotFoundException('Service area not found.');
+  }
+
+  return this.serviceAreaRepository.update(id, dto);
+}
 }

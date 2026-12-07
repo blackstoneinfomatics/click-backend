@@ -1,4 +1,15 @@
-import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Patch,
+  Query,
+} from '@nestjs/common';
 import { ServiceAreaService } from './service-area.service';
 import { ROLES } from '@/common/constants/roles.constants';
 import { AuditLog } from '@/common/decorators/audit-log.decorator';
@@ -9,7 +20,11 @@ import { AuditAction } from '@prisma/client';
 import { Roles } from '../auth/decorators/roles.decorator';
 import type { JwtVerifyClaims } from '../auth/jwt/interfaces/jwtclaims.interface';
 import { CreateServiceAreaDto } from './dto/create-service-area.dto';
+import { QueryServiceAreaDto } from './dto/query-service-area.dto';
+import { ApiTags } from '@nestjs/swagger';
+import { UpdateServiceAreaDto } from './dto/update-service-area.dto';
 
+@ApiTags('Service Area')
 @Controller({
   path: 'service-areas',
   version: '1',
@@ -37,5 +52,45 @@ export class ServiceAreaController {
     @CurrentUser() user: JwtVerifyClaims,
   ) {
     return this.serviceAreaService.create(dto, user.sub);
+  }
+
+  @Get()
+  @Throttle({ default: { limit: 30, ttl: 60000 } })
+  @Roles(ROLES.SUPER_ADMIN)
+  @HttpCode(HttpStatus.OK)
+  @ResponseMessage('Service areas retrieved successfully.')
+  async findAll(@Query() query: QueryServiceAreaDto) {
+    return this.serviceAreaService.findAll(query);
+  }
+
+  @Get(':id')
+  @Throttle({ default: { limit: 30, ttl: 60000 } })
+  @Roles(ROLES.SUPER_ADMIN)
+  //   @AuditLog({
+  //     module: 'SERVICE_AREA_MANAGEMENT',
+  //     entity: 'SERVICE_AREA',
+  //     action: AuditAction.READ,
+  //   })
+  @HttpCode(HttpStatus.OK)
+  @ResponseMessage('Service area retrieved successfully.')
+  async findById(@Param('id', ParseUUIDPipe) id: string) {
+    return this.serviceAreaService.findById(id);
+  }
+
+  @Patch(':id')
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @Roles(ROLES.SUPER_ADMIN)
+  @AuditLog({
+    module: 'SERVICE_AREA_MANAGEMENT',
+    entity: 'SERVICE_AREA',
+    action: AuditAction.UPDATE,
+  })
+  @HttpCode(HttpStatus.OK)
+  @ResponseMessage('Service area updated successfully.')
+  async update(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateServiceAreaDto,
+  ) {
+    return this.serviceAreaService.update(id, dto);
   }
 }
