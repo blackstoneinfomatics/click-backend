@@ -382,4 +382,70 @@ async update(
     },
   });
 }
+
+async updateStatus(id: string, status: 'ACTIVE' | 'INACTIVE') {
+  return this.prisma.$transaction(async (tx) => {
+    const existing = await tx.$queryRaw<
+      { id: string; status: string }[]
+    >`
+      SELECT id, status::text AS status
+      FROM service_areas
+      WHERE id = ${id}::uuid
+        AND "deletedAt" IS NULL
+      FOR UPDATE
+    `;
+
+    if (!existing.length) return null;
+
+    if (existing[0].status === 'ARCHIVED') {
+      return { archived: true };
+    }
+
+    if (existing[0].status === status) {
+      return existing[0];
+    }
+
+    const updated = await tx.$queryRaw<
+      { id: string; status: string; "updatedAt": Date }[]
+    >`
+      UPDATE service_areas
+      SET status = ${status}::service_area_status,
+          "updatedAt" = NOW()
+      WHERE id = ${id}::uuid
+        AND "deletedAt" IS NULL
+      RETURNING id, status::text AS status, "updatedAt"
+    `;
+
+    return updated[0];
+  });
+}
+async archive(id: string) {
+  return this.prisma.$transaction(async (tx) => {
+    const existing = await tx.$queryRaw<
+      { id: string; status: string }[]
+    >`
+      SELECT id, status::text AS status
+      FROM service_areas
+      WHERE id = ${id}::uuid
+        AND "deletedAt" IS NULL
+      FOR UPDATE
+    `;
+
+    if (!existing.length) return null;
+
+    const result = await tx.$queryRaw<
+      { id: string; status: string; "deletedAt": Date }[]
+    >`
+      UPDATE service_areas
+      SET status = 'ARCHIVED'::service_area_status,
+          "deletedAt" = NOW(),
+          "updatedAt" = NOW()
+      WHERE id = ${id}::uuid
+        AND "deletedAt" IS NULL
+      RETURNING id, status::text AS status, "deletedAt"
+    `;
+
+    return result[0];
+  });
+}
 }

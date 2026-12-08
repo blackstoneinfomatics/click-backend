@@ -8,13 +8,12 @@ import { Prisma } from '@prisma/client';
 import { iso31661 } from 'iso-3166';
 import tzLookup from 'tz-lookup';
 
-import { ServiceAreaRepository } from './repositories/service-area.repository';
-import { CreateServiceAreaDto } from './dto/create-service-area.dto';
-import { GeoJSONMultiPolygon } from './interfaces/geojson.interface';
-import { validateMultiPolygon } from './validators/geojson.validator';
-import { generateCityCode } from './utils/city-code.util';
-import { QueryServiceAreaDto } from './dto/query-service-area.dto';
-import { UpdateServiceAreaDto } from './dto/update-service-area.dto';
+import { ServiceAreaRepository } from '../repositories/service-area.repository';
+import { CreateServiceAreaDto } from '../dto/create-service-area.dto';
+import { validateMultiPolygon } from '../validators/geojson.validator';
+import { generateCityCode } from '../utils/city-code.util';
+import { QueryServiceAreaDto } from '../dto/query-service-area.dto';
+import { UpdateServiceAreaDto } from '../dto/update-service-area.dto';
 
 @Injectable()
 export class ServiceAreaService {
@@ -150,5 +149,37 @@ async update(id: string, dto: UpdateServiceAreaDto) {
   }
 
   return this.serviceAreaRepository.update(id, dto);
+}
+
+async updateStatus(
+  id: string,
+  status: 'ACTIVE' | 'INACTIVE',
+) {
+  const result = await this.serviceAreaRepository.updateStatus(
+    id,
+    status,
+  );
+
+  if (!result) {
+    throw new NotFoundException('Service area not found.');
+  }
+
+  if ('archived' in result) {
+    throw new ConflictException(
+      'Archived service areas cannot be activated or deactivated.',
+    );
+  }
+
+  return result;
+}
+
+async archive(id: string) {
+  const result = await this.serviceAreaRepository.archive(id);
+
+  if (!result) {
+    throw new NotFoundException('Service area not found.');
+  }
+
+  return result;
 }
 }
