@@ -14,6 +14,7 @@ import { validateMultiPolygon } from '../validators/geojson.validator';
 import { generateCityCode } from '../utils/city-code.util';
 import { QueryServiceAreaDto } from '../dto/query-service-area.dto';
 import { UpdateServiceAreaDto } from '../dto/update-service-area.dto';
+import { UpdateServiceAreaOperatingHoursDto } from '../dto/update-service-area-operating-hours.dto';
 
 @Injectable()
 export class ServiceAreaService {
@@ -182,4 +183,5 @@ async archive(id: string) {
 
   return result;
 }
+
 }

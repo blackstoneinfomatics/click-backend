@@ -5,6 +5,7 @@ import { GeoJSONMultiPolygon } from '../interfaces/geojson.interface';
 import { getPagination, createPaginatedResult } from '@/common/utils/pagination.util';
 import { buildSortOrder } from '@/common/utils/sort.util';
 import { QueryServiceAreaDto } from '../dto/query-service-area.dto';
+import { OperatingHourItemDto } from '../dto/update-service-area-operating-hours.dto';
 
 @Injectable()
 export class ServiceAreaRepository {
@@ -446,6 +447,42 @@ async archive(id: string) {
     `;
 
     return result[0];
+  });
+}
+
+async replaceOperatingHours(
+  serviceAreaId: string,
+  operatingHours: OperatingHourItemDto[],
+) {
+  return this.prisma.$transaction(async (tx) => {
+    const area = await tx.serviceArea.findFirst({
+      where: {
+        id: serviceAreaId,
+        deletedAt: null,
+      },
+      select: { id: true, status: true },
+    });
+
+    if (!area) return null;
+
+    await tx.serviceAreaOperatingHour.deleteMany({
+      where: { serviceAreaId },
+    });
+
+    await tx.serviceAreaOperatingHour.createMany({
+      data: operatingHours.map((item) => ({
+        serviceAreaId,
+        dayOfWeek: item.dayOfWeek,
+        isClosed: item.isClosed,
+        openTime: item.isClosed ? null : item.openTime,
+        closeTime: item.isClosed ? null : item.closeTime,
+      })),
+    });
+
+    return tx.serviceAreaOperatingHour.findMany({
+      where: { serviceAreaId },
+      orderBy: { dayOfWeek: 'asc' },
+    });
   });
 }
 }

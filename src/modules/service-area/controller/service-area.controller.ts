@@ -24,7 +24,6 @@ import { CreateServiceAreaDto } from '../dto/create-service-area.dto';
 import { QueryServiceAreaDto } from '../dto/query-service-area.dto';
 import { ApiTags } from '@nestjs/swagger';
 import { UpdateServiceAreaDto } from '../dto/update-service-area.dto';
-import { UpdateServiceAreaStatusDto } from '../dto/update-service-area-status.dto';
 
 @ApiTags('Service Area')
 @Controller({
