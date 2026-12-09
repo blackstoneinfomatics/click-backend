@@ -20,7 +20,7 @@ import { ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { AuditAction } from '@prisma/client';
 import { UpdateServiceAreaBoundaryDto } from '../dto/update-service-area-boundary.dto';
-import { ServiceAreaBoundaryService } from '../services/service-boundary.service';
+import { ServiceAreaBoundaryService } from '../services/service-area-boundary.service';
 import { QueryBoundaryHistoryDto } from '../dto/query-boundary-history.dto';
 
 @ApiTags('Service Area Boundary')

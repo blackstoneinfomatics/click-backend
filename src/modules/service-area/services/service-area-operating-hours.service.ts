@@ -4,7 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 
-import { ServiceAreaOperatingHoursRepository } from '../repositories/service-operating-hours.repository';
+import { ServiceAreaOperatingHoursRepository } from '../repositories/service-area-operating-hours.repository';
 import { UpdateServiceAreaOperatingHoursDto } from '../dto/update-service-area-operating-hours.dto';
 
 @Injectable()

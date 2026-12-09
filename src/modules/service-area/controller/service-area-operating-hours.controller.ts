@@ -10,7 +10,7 @@ import {
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 
-import { ServiceAreaOperatingHoursService } from '../services/service-operating-hours.service';
+import { ServiceAreaOperatingHoursService } from '../services/service-area-operating-hours.service';
 import { UpdateServiceAreaOperatingHoursDto } from '../dto/update-service-area-operating-hours.dto';
 
 import { Roles } from '../../auth/decorators/roles.decorator';
