@@ -29,7 +29,7 @@ import { UpdateServiceAreaOverrideDto } from '../dto/update-service-area-overrid
 
 @ApiTags('Service Area Overrides')
 @Controller({
-  path: 'service-areas/:id/overrides',
+  path: 'admin/service-areas/:id/overrides',
   version: '1',
 })
 @Roles(ROLES.SUPER_ADMIN)

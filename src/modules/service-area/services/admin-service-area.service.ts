@@ -8,7 +8,7 @@ import { Prisma } from '@prisma/client';
 import { iso31661 } from 'iso-3166';
 import tzLookup from 'tz-lookup';
 
-import { ServiceAreaRepository } from '../repositories/service-area.repository';
+import { AdminServiceAreaRepository } from '../repositories/admin-service-area.repository';
 import { CreateServiceAreaDto } from '../dto/create-service-area.dto';
 import { validateMultiPolygon } from '../validators/geojson.validator';
 import { generateCityCode } from '../utils/city-code.util';
@@ -17,8 +17,8 @@ import { UpdateServiceAreaDto } from '../dto/update-service-area.dto';
 import { UpdateServiceAreaOperatingHoursDto } from '../dto/update-service-area-operating-hours.dto';
 
 @Injectable()
-export class ServiceAreaService {
-  constructor(private readonly serviceAreaRepository: ServiceAreaRepository) {}
+export class AdminServiceAreaService {
+  constructor(private readonly serviceAreaRepository: AdminServiceAreaRepository) {}
 
   async create(dto: CreateServiceAreaDto, adminId: string) {
     if (!adminId) {

@@ -11,7 +11,7 @@ import {
   Query,
   Delete,
 } from '@nestjs/common';
-import { ServiceAreaService } from '../services/service-area.service';
+import { AdminServiceAreaService } from '../services/admin-service-area.service';
 import { ROLES } from '@/common/constants/roles.constants';
 import { AuditLog } from '@/common/decorators/audit-log.decorator';
 import { CurrentUser } from '@/common/decorators/current-user.decorator';
@@ -25,13 +25,14 @@ import { QueryServiceAreaDto } from '../dto/query-service-area.dto';
 import { ApiTags } from '@nestjs/swagger';
 import { UpdateServiceAreaDto } from '../dto/update-service-area.dto';
 
-@ApiTags('Service Area')
+@ApiTags(' Admin Service Area')
 @Controller({
-  path: 'service-areas',
+  path: 'admin/service-areas',
   version: '1',
 })
-export class ServiceAreaController {
-  constructor(private readonly serviceAreaService: ServiceAreaService) {}
+@Roles(ROLES.SUPER_ADMIN)
+export class AdminServiceAreaController {
+  constructor(private readonly serviceAreaService: AdminServiceAreaService) {}
 
   @Post()
   @Throttle({
@@ -40,7 +41,6 @@ export class ServiceAreaController {
       ttl: 60000,
     },
   })
-  @Roles(ROLES.SUPER_ADMIN)
   @AuditLog({
     module: 'SERVICE_AREA_MANAGEMENT',
     entity: 'SERVICE_AREA',
@@ -57,7 +57,6 @@ export class ServiceAreaController {
 
   @Get()
   @Throttle({ default: { limit: 30, ttl: 60000 } })
-  @Roles(ROLES.SUPER_ADMIN)
   @HttpCode(HttpStatus.OK)
   @ResponseMessage('Service areas retrieved successfully.')
   async findAll(@Query() query: QueryServiceAreaDto) {
@@ -66,7 +65,6 @@ export class ServiceAreaController {
 
   @Get(':id')
   @Throttle({ default: { limit: 30, ttl: 60000 } })
-  @Roles(ROLES.SUPER_ADMIN)
   //   @AuditLog({
   //     module: 'SERVICE_AREA_MANAGEMENT',
   //     entity: 'SERVICE_AREA',
@@ -80,7 +78,6 @@ export class ServiceAreaController {
 
   @Patch(':id')
   @Throttle({ default: { limit: 10, ttl: 60000 } })
-  @Roles(ROLES.SUPER_ADMIN)
   @AuditLog({
     module: 'SERVICE_AREA_MANAGEMENT',
     entity: 'SERVICE_AREA',
@@ -97,7 +94,6 @@ export class ServiceAreaController {
 
   @Patch(':id/status/:status')
   @Throttle({ default: { limit: 5, ttl: 60000 } })
-  @Roles(ROLES.SUPER_ADMIN)
   @AuditLog({
     module: 'SERVICE_AREA_MANAGEMENT',
     entity: 'SERVICE_AREA',
@@ -114,7 +110,6 @@ export class ServiceAreaController {
 
   @Delete(':id')
   @Throttle({ default: { limit: 5, ttl: 60000 } })
-  @Roles(ROLES.SUPER_ADMIN)
   @AuditLog({
     module: 'SERVICE_AREA_MANAGEMENT',
     entity: 'SERVICE_AREA',

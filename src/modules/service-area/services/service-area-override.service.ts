@@ -1,3 +1,4 @@
+
 import {
   BadRequestException,
   Injectable,
@@ -11,13 +12,21 @@ import {
 } from '@prisma/client';
 
 import { ServiceAreaOverrideRepository } from '../repositories/service-area-override.repository';
+
 import { CreateServiceAreaOverrideDto } from '../dto/create-service-area-override.dto';
+import { UpdateServiceAreaOverrideDto } from '../dto/update-service-area-override.dto';
+import { ListServiceAreaOverridesDto } from '../dto/list-service-area-overrides.dto';
+
 import {
   getPagination,
   createPaginatedResult,
 } from '@/common/utils/pagination.util';
-import { ListServiceAreaOverridesDto } from '../dto/list-service-area-overrides.dto';
-import { UpdateServiceAreaOverrideDto } from '../dto/update-service-area-override.dto';
+
+import {
+  localDateTimeToUtc,
+  utcToLocalDateTime,
+  localDateBoundaryToUtc,
+} from '@/common/utils/timezone.util';
 
 @Injectable()
 export class ServiceAreaOverrideService {
@@ -25,6 +34,34 @@ export class ServiceAreaOverrideService {
     private readonly overrideRepository: ServiceAreaOverrideRepository,
   ) {}
 
+  /**
+   * Convert database override timestamps into
+   * service-area local time for Admin UI.
+   */
+  private formatOverride(
+    override: {
+      startsAt: Date;
+      endsAt: Date | null;
+      [key: string]: any;
+    },
+    timezone: string,
+  ) {
+    return {
+      ...override,
+      timezone,
+      startsAtLocal: utcToLocalDateTime(
+        override.startsAt,
+        timezone,
+      ),
+      endsAtLocal: override.endsAt
+        ? utcToLocalDateTime(override.endsAt, timezone)
+        : null,
+    };
+  }
+
+  /**
+   * Create service-area override.
+   */
   async create(
     serviceAreaId: string,
     dto: CreateServiceAreaOverrideDto,
@@ -43,19 +80,23 @@ export class ServiceAreaOverrideService {
       );
     }
 
-    const startsAt = new Date(dto.startsAt);
-    const endsAt = dto.endsAt ? new Date(dto.endsAt) : null;
+    // Convert service-area local time into UTC.
+    const startsAt = localDateTimeToUtc(
+      dto.startsAt,
+      serviceArea.timezone,
+    );
 
-    if (Number.isNaN(startsAt.getTime())) {
-      throw new BadRequestException('Invalid start date.');
-    }
-
-    if (endsAt && Number.isNaN(endsAt.getTime())) {
-      throw new BadRequestException('Invalid end date.');
-    }
+    const endsAt = dto.endsAt
+      ? localDateTimeToUtc(
+          dto.endsAt,
+          serviceArea.timezone,
+        )
+      : null;
 
     if (endsAt && endsAt <= startsAt) {
-      throw new BadRequestException('End date must be later than start date.');
+      throw new BadRequestException(
+        'End date must be later than start date.',
+      );
     }
 
     if (
@@ -67,20 +108,30 @@ export class ServiceAreaOverrideService {
       );
     }
 
-    const override = await this.overrideRepository.createWithOverlapCheck({
-      serviceAreaId,
-      type: dto.type,
-      source: dto.source,
-      startsAt,
-      endsAt,
-      reason: dto.reason ?? 'no reason provided',
-      createdById: userId,
-    });
+    const override =
+      await this.overrideRepository.createWithOverlapCheck({
+        serviceAreaId,
+        type: dto.type,
+        source: dto.source,
+        startsAt,
+        endsAt,
+        reason: dto.reason ?? null,
+        createdById: userId,
+      });
 
-    return override;
+    return this.formatOverride(
+      override,
+      serviceArea.timezone,
+    );
   }
 
-  async findAll(serviceAreaId: string, query: ListServiceAreaOverridesDto) {
+  /**
+   * List service-area overrides.
+   */
+  async findAll(
+    serviceAreaId: string,
+    query: ListServiceAreaOverridesDto,
+  ) {
     const serviceArea =
       await this.overrideRepository.findServiceArea(serviceAreaId);
 
@@ -88,11 +139,23 @@ export class ServiceAreaOverrideService {
       throw new NotFoundException('Service area not found.');
     }
 
-    if (
-      query.fromDate &&
-      query.toDate &&
-      new Date(query.fromDate) > new Date(query.toDate)
-    ) {
+    const fromDate = query.fromDate
+      ? localDateBoundaryToUtc(
+          query.fromDate,
+          serviceArea.timezone,
+          'start',
+        )
+      : undefined;
+
+    const toDate = query.toDate
+      ? localDateBoundaryToUtc(
+          query.toDate,
+          serviceArea.timezone,
+          'end',
+        )
+      : undefined;
+
+    if (fromDate && toDate && fromDate > toDate) {
       throw new BadRequestException(
         'fromDate must be earlier than or equal to toDate.',
       );
@@ -110,26 +173,45 @@ export class ServiceAreaOverrideService {
       where.source = query.source;
     }
 
-    if (query.fromDate || query.toDate) {
+    if (fromDate || toDate) {
       where.startsAt = {
-        ...(query.fromDate && {
-          gte: new Date(query.fromDate),
-        }),
-        ...(query.toDate && {
-          lte: new Date(query.toDate),
-        }),
+        ...(fromDate && { gte: fromDate }),
+        ...(toDate && { lte: toDate }),
       };
     }
 
     const [items, totalItems] = await Promise.all([
-      this.overrideRepository.findMany(serviceAreaId, where, skip, take),
-      this.overrideRepository.count(serviceAreaId, where),
+      this.overrideRepository.findMany(
+        serviceAreaId,
+        where,
+        skip,
+        take,
+      ),
+      this.overrideRepository.count(
+        serviceAreaId,
+        where,
+      ),
     ]);
 
-    return createPaginatedResult(items, totalItems, query.page, query.limit);
+    const formattedItems = items.map((item) =>
+      this.formatOverride(item, serviceArea.timezone),
+    );
+
+    return createPaginatedResult(
+      formattedItems,
+      totalItems,
+      query.page,
+      query.limit,
+    );
   }
 
-  async findOne(serviceAreaId: string, overrideId: string) {
+  /**
+   * Get one override.
+   */
+  async findOne(
+    serviceAreaId: string,
+    overrideId: string,
+  ) {
     const serviceArea =
       await this.overrideRepository.findServiceArea(serviceAreaId);
 
@@ -137,17 +219,27 @@ export class ServiceAreaOverrideService {
       throw new NotFoundException('Service area not found.');
     }
 
-    const override = await this.overrideRepository.findById(
-      serviceAreaId,
-      overrideId,
-    );
+    const override =
+      await this.overrideRepository.findById(
+        serviceAreaId,
+        overrideId,
+      );
 
     if (!override) {
-      throw new NotFoundException('Service area override not found.');
+      throw new NotFoundException(
+        'Service area override not found.',
+      );
     }
 
-    return override;
+    return this.formatOverride(
+      override,
+      serviceArea.timezone,
+    );
   }
+
+  /**
+   * Update override.
+   */
   async update(
     serviceAreaId: string,
     overrideId: string,
@@ -160,39 +252,46 @@ export class ServiceAreaOverrideService {
       throw new NotFoundException('Service area not found.');
     }
 
-    const existingOverride = await this.overrideRepository.findById(
-      serviceAreaId,
-      overrideId,
-    );
+    const existingOverride =
+      await this.overrideRepository.findById(
+        serviceAreaId,
+        overrideId,
+      );
 
     if (!existingOverride) {
-      throw new NotFoundException('Service area override not found.');
+      throw new NotFoundException(
+        'Service area override not found.',
+      );
     }
 
+    // Existing timestamps are already UTC.
+    // Convert only newly supplied local datetime values.
     const startsAt =
       dto.startsAt !== undefined
-        ? new Date(dto.startsAt)
+        ? localDateTimeToUtc(
+            dto.startsAt,
+            serviceArea.timezone,
+          )
         : existingOverride.startsAt;
 
     const endsAt =
       dto.endsAt !== undefined
         ? dto.endsAt === null
           ? null
-          : new Date(dto.endsAt)
+          : localDateTimeToUtc(
+              dto.endsAt,
+              serviceArea.timezone,
+            )
         : existingOverride.endsAt;
 
-    if (
-      Number.isNaN(startsAt.getTime()) ||
-      (endsAt && Number.isNaN(endsAt.getTime()))
-    ) {
-      throw new BadRequestException('Invalid override timestamp.');
-    }
-
     if (endsAt && endsAt <= startsAt) {
-      throw new BadRequestException('End date must be later than start date.');
+      throw new BadRequestException(
+        'End date must be later than start date.',
+      );
     }
 
-    const updatedType = dto.type ?? existingOverride.type;
+    const updatedType =
+      dto.type ?? existingOverride.type;
 
     if (
       updatedType === ServiceAreaOverrideType.OPEN &&
@@ -225,57 +324,68 @@ export class ServiceAreaOverrideService {
       data.reason = dto.reason;
     }
 
-    return this.overrideRepository.updateWithOverlapCheck(
-      serviceAreaId,
-      overrideId,
-      data,
-      startsAt,
-      endsAt,
+    const updatedOverride =
+      await this.overrideRepository.updateWithOverlapCheck(
+        serviceAreaId,
+        overrideId,
+        data,
+        startsAt,
+        endsAt,
+      );
+
+    return this.formatOverride(
+      updatedOverride,
+      serviceArea.timezone,
     );
   }
+
+  /**
+   * Delete override.
+   */
   async remove(
-  serviceAreaId: string,
-  overrideId: string,
-) {
-  const serviceArea =
-    await this.overrideRepository.findServiceArea(serviceAreaId);
+    serviceAreaId: string,
+    overrideId: string,
+  ) {
+    const serviceArea =
+      await this.overrideRepository.findServiceArea(serviceAreaId);
 
-  if (!serviceArea) {
-    throw new NotFoundException('Service area not found.');
+    if (!serviceArea) {
+      throw new NotFoundException('Service area not found.');
+    }
+
+    if (serviceArea.status === ServiceAreaStatus.ARCHIVED) {
+      throw new BadRequestException(
+        'Cannot delete overrides from an archived service area.',
+      );
+    }
+
+    const existingOverride =
+      await this.overrideRepository.findById(
+        serviceAreaId,
+        overrideId,
+      );
+
+    if (!existingOverride) {
+      throw new NotFoundException(
+        'Service area override not found.',
+      );
+    }
+
+    const result =
+      await this.overrideRepository.delete(
+        serviceAreaId,
+        overrideId,
+      );
+
+    if (result.count === 0) {
+      throw new NotFoundException(
+        'Service area override not found.',
+      );
+    }
+
+    return {
+      id: overrideId,
+      deleted: true,
+    };
   }
-
-  if (serviceArea.status === ServiceAreaStatus.ARCHIVED) {
-    throw new BadRequestException(
-      'Cannot delete overrides from an archived service area.',
-    );
-  }
-
-  const existingOverride =
-    await this.overrideRepository.findById(
-      serviceAreaId,
-      overrideId,
-    );
-
-  if (!existingOverride) {
-    throw new NotFoundException(
-      'Service area override not found.',
-    );
-  }
-
-  const result = await this.overrideRepository.delete(
-    serviceAreaId,
-    overrideId,
-  );
-
-  if (result.count === 0) {
-    throw new NotFoundException(
-      'Service area override not found.',
-    );
-  }
-
-  return {
-    id: overrideId,
-    deleted: true,
-  };
-}
 }

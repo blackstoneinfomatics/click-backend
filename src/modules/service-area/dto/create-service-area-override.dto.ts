@@ -1,3 +1,4 @@
+
 import {
   IsDateString,
   IsEnum,
@@ -12,6 +13,9 @@ import {
   ServiceAreaOverrideSource,
 } from '@prisma/client';
 
+const LOCAL_DATE_TIME_PATTERN =
+  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/;
+
 export class CreateServiceAreaOverrideDto {
   @IsEnum(ServiceAreaOverrideType)
   type!: ServiceAreaOverrideType;
@@ -20,15 +24,15 @@ export class CreateServiceAreaOverrideDto {
   source!: ServiceAreaOverrideSource;
 
   @IsDateString({ strict: true })
-  @Matches(/(Z|[+-]\d{2}:\d{2})$/, {
-    message: 'startsAt must include a timezone, such as Z or +05:30',
+  @Matches(LOCAL_DATE_TIME_PATTERN, {
+    message: 'startsAt must be a local datetime without timezone offset (YYYY-MM-DDTHH:mm:ss).',
   })
   startsAt!: string;
 
   @IsOptional()
   @IsDateString({ strict: true })
-  @Matches(/(Z|[+-]\d{2}:\d{2})$/, {
-    message: 'endsAt must include a timezone, such as Z or +05:30',
+  @Matches(LOCAL_DATE_TIME_PATTERN, {
+    message: 'endsAt must be a local datetime without timezone offset (YYYY-MM-DDTHH:mm:ss).',
   })
   endsAt?: string | null;
 

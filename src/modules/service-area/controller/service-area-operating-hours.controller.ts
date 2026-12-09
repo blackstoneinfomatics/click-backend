@@ -22,7 +22,7 @@ import { ApiTags } from '@nestjs/swagger';
 
 @ApiTags('Service Area Operating Hours')
 @Controller({
-  path: 'service-areas/:id/operating-hours',
+  path: 'admin/service-areas/:id/operating-hours',
   version: '1',
 })
 @Roles(ROLES.SUPER_ADMIN)

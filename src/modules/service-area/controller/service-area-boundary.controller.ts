@@ -25,7 +25,7 @@ import { QueryBoundaryHistoryDto } from '../dto/query-boundary-history.dto';
 
 @ApiTags('Service Area Boundary')
 @Controller({
-  path: 'service-areas/:id/boundary',
+  path: 'admin/service-areas/:id/boundary',
   version: '1',
 })
 export class ServiceAreaBoundaryController {

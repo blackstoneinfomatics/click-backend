@@ -8,7 +8,7 @@ import { QueryServiceAreaDto } from '../dto/query-service-area.dto';
 import { OperatingHourItemDto } from '../dto/update-service-area-operating-hours.dto';
 
 @Injectable()
-export class ServiceAreaRepository {
+export class AdminServiceAreaRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   // Execute all create operations in one transaction.

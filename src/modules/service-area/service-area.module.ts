@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
-import { ServiceAreaService } from './services/service-area.service';
-import { ServiceAreaController } from './controller/service-area.controller';
-import { ServiceAreaRepository } from './repositories/service-area.repository';
+import { AdminServiceAreaService } from './services/admin-service-area.service';
+import { AdminServiceAreaController } from './controller/admin-service-area.controller';
+import { AdminServiceAreaRepository } from './repositories/admin-service-area.repository';
 import { ServiceAreaBoundaryController } from './controller/service-area-boundary.controller';
 import { ServiceAreaBoundaryRepository } from './repositories/service-area-boundary.repository';
 import { ServiceAreaBoundaryService } from './services/service-area-boundary.service';
@@ -11,9 +11,29 @@ import { ServiceAreaOperatingHoursRepository } from './repositories/service-area
 import { ServiceAreaOverrideController } from './controller/service-area-override.controller';
 import { ServiceAreaOverrideRepository } from './repositories/service-area-override.repository';
 import { ServiceAreaOverrideService } from './services/service-area-override.service';
+import { RiderServiceAreaController } from './controller/rider-service-area.controller';
+import { RiderServiceAreaRepository } from './repositories/rider-service-area.repository';
+import { RiderServiceAreaService } from './services/rider-service-area.service';
 
 @Module({
-  providers: [ServiceAreaService,ServiceAreaRepository,ServiceAreaBoundaryService,ServiceAreaBoundaryRepository,ServiceAreaOperatingHoursService,ServiceAreaOperatingHoursRepository,ServiceAreaOverrideService,ServiceAreaOverrideRepository],
-  controllers: [ServiceAreaController,ServiceAreaBoundaryController,ServiceAreaOperatingHoursController,ServiceAreaOverrideController],
+  providers: [
+    AdminServiceAreaService,
+    AdminServiceAreaRepository,
+    ServiceAreaBoundaryService,
+    ServiceAreaBoundaryRepository,
+    ServiceAreaOperatingHoursService,
+    ServiceAreaOperatingHoursRepository,
+    ServiceAreaOverrideService,
+    ServiceAreaOverrideRepository,
+    RiderServiceAreaService,
+    RiderServiceAreaRepository,
+  ],
+  controllers: [
+    AdminServiceAreaController,
+    ServiceAreaBoundaryController,
+    ServiceAreaOperatingHoursController,
+    ServiceAreaOverrideController,
+    RiderServiceAreaController,
+  ],
 })
 export class ServiceAreaModule {}
