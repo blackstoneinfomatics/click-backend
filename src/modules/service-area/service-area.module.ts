@@ -8,9 +8,12 @@ import { ServiceAreaBoundaryService } from './services/service-area-boundary.ser
 import { ServiceAreaOperatingHoursService } from './services/service-area-operating-hours.service';
 import { ServiceAreaOperatingHoursController } from './controller/service-area-operating-hours.controller';
 import { ServiceAreaOperatingHoursRepository } from './repositories/service-area-operating-hours.repository';
+import { ServiceAreaOverrideController } from './controller/service-area-override.controller';
+import { ServiceAreaOverrideRepository } from './repositories/service-area-override.repository';
+import { ServiceAreaOverrideService } from './services/service-area-override.service';
 
 @Module({
-  providers: [ServiceAreaService,ServiceAreaRepository,ServiceAreaBoundaryService,ServiceAreaBoundaryRepository,ServiceAreaOperatingHoursService,ServiceAreaOperatingHoursRepository],
-  controllers: [ServiceAreaController,ServiceAreaBoundaryController,ServiceAreaOperatingHoursController],
+  providers: [ServiceAreaService,ServiceAreaRepository,ServiceAreaBoundaryService,ServiceAreaBoundaryRepository,ServiceAreaOperatingHoursService,ServiceAreaOperatingHoursRepository,ServiceAreaOverrideService,ServiceAreaOverrideRepository],
+  controllers: [ServiceAreaController,ServiceAreaBoundaryController,ServiceAreaOperatingHoursController,ServiceAreaOverrideController],
 })
 export class ServiceAreaModule {}

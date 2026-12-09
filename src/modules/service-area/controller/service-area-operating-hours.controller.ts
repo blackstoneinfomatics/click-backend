@@ -22,17 +22,17 @@ import { ApiTags } from '@nestjs/swagger';
 
 @ApiTags('Service Area Operating Hours')
 @Controller({
-  path: 'service-areas',
+  path: 'service-areas/:id/operating-hours',
   version: '1',
 })
+@Roles(ROLES.SUPER_ADMIN)
 export class ServiceAreaOperatingHoursController {
   constructor(
     private readonly operatingHoursService: ServiceAreaOperatingHoursService,
   ) {}
 
-  @Put(':id/operating-hours')
+  @Put()
   @Throttle({ default: { limit: 5, ttl: 60000 } })
-  @Roles(ROLES.SUPER_ADMIN)
   @AuditLog({
     module: 'SERVICE_AREA_MANAGEMENT',
     entity: 'SERVICE_AREA_OPERATING_HOURS',
@@ -47,9 +47,8 @@ export class ServiceAreaOperatingHoursController {
     return this.operatingHoursService.update(id, dto);
   }
 
-  @Get(':id/operating-hours')
+  @Get()
   @Throttle({ default: { limit: 30, ttl: 60000 } })
-  @Roles(ROLES.SUPER_ADMIN)
   // @AuditLog({
   //   module: 'SERVICE_AREA_MANAGEMENT',
   //   entity: 'SERVICE_AREA_OPERATING_HOURS',

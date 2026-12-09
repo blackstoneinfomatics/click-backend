@@ -25,13 +25,13 @@ import { QueryBoundaryHistoryDto } from '../dto/query-boundary-history.dto';
 
 @ApiTags('Service Area Boundary')
 @Controller({
-  path: 'service-areas',
+  path: 'service-areas/:id/boundary',
   version: '1',
 })
 export class ServiceAreaBoundaryController {
   constructor(private readonly boundaryService: ServiceAreaBoundaryService) {}
 
-  @Patch(':id/boundary')
+  @Patch()
   @Throttle({ default: { limit: 5, ttl: 60000 } })
   @Roles(ROLES.SUPER_ADMIN)
   @AuditLog({
@@ -49,7 +49,7 @@ export class ServiceAreaBoundaryController {
     return this.boundaryService.updateBoundary(id, dto, user.sub);
   }
 
-  @Get(':id/boundary/history')
+  @Get('history')
   @Throttle({ default: { limit: 30, ttl: 60000 } })
   @Roles(ROLES.SUPER_ADMIN)
   //   @AuditLog({
@@ -66,7 +66,7 @@ export class ServiceAreaBoundaryController {
     return this.boundaryService.findBoundaryHistory(id, query);
   }
 
-  @Get(':id/boundary/history/:version')
+  @Get('history/:version')
   @Throttle({ default: { limit: 30, ttl: 60000 } })
   @Roles(ROLES.SUPER_ADMIN)
   // @AuditLog({
@@ -87,7 +87,7 @@ export class ServiceAreaBoundaryController {
     return this.boundaryService.findBoundaryVersion(id, version);
   }
 
-  @Get(':id/boundary')
+  @Get()
   @Throttle({ default: { limit: 30, ttl: 60000 } })
   @Roles(ROLES.SUPER_ADMIN)
   // @AuditLog({
