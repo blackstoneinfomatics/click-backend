@@ -7,145 +7,133 @@
 //   UserStatus,
 // } from '@prisma/client';
 
-// import * as argon2 from 'argon2';
+
+// import {VehicleMasterStatus } from '@prisma/client';
+
+// const vehicleModels = [
+//   // Toyota
+//   {
+//     name: 'Camry',
+//     description: 'Toyota midsize sedan',
+//     vehicleMakeId: 'eb61ba44-6bdb-4a69-a53a-d9717a2999a3',
+//     vehicleTypeId: '3ecbce33-1b2f-47fd-970b-6ff520fa5c10',
+//   },
+//   {
+//     name: 'Corolla',
+//     description: 'Toyota compact sedan',
+//     vehicleMakeId: 'eb61ba44-6bdb-4a69-a53a-d9717a2999a3',
+//     vehicleTypeId: '3ecbce33-1b2f-47fd-970b-6ff520fa5c10',
+//   },
+//   {
+//     name: 'RAV4',
+//     description: 'Toyota compact SUV',
+//     vehicleMakeId: 'eb61ba44-6bdb-4a69-a53a-d9717a2999a3',
+//     vehicleTypeId: '5b67ad53-96b6-49cb-a213-a54082d5226d',
+//   },
+
+//   // Honda
+//   {
+//     name: 'Civic',
+//     description: 'Honda compact sedan',
+//     vehicleMakeId: '21bbdbc2-594e-425d-8e79-513a866e8f15',
+//     vehicleTypeId: '3ecbce33-1b2f-47fd-970b-6ff520fa5c10',
+//   },
+//   {
+//     name: 'Accord',
+//     description: 'Honda midsize sedan',
+//     vehicleMakeId: '21bbdbc2-594e-425d-8e79-513a866e8f15',
+//     vehicleTypeId: '3ecbce33-1b2f-47fd-970b-6ff520fa5c10',
+//   },
+//   {
+//     name: 'CR-V',
+//     description: 'Honda compact SUV',
+//     vehicleMakeId: '21bbdbc2-594e-425d-8e79-513a866e8f15',
+//     vehicleTypeId: '5b67ad53-96b6-49cb-a213-a54082d5226d',
+//   },
+
+//   // Hyundai
+//   {
+//     name: 'Elantra',
+//     description: 'Hyundai compact sedan',
+//     vehicleMakeId: '8bc3c9c3-6ec7-4e20-af2b-fb5d93e126f9',
+//     vehicleTypeId: '3ecbce33-1b2f-47fd-970b-6ff520fa5c10',
+//   },
+//   {
+//     name: 'Tucson',
+//     description: 'Hyundai compact SUV',
+//     vehicleMakeId: '8bc3c9c3-6ec7-4e20-af2b-fb5d93e126f9',
+//     vehicleTypeId: '5b67ad53-96b6-49cb-a213-a54082d5226d',
+//   },
+
+//   // Ford
+//   {
+//     name: 'Escape',
+//     description: 'Ford compact SUV',
+//     vehicleMakeId: '599d857a-aabd-4de8-8f7a-62bff0265590',
+//     vehicleTypeId: '5b67ad53-96b6-49cb-a213-a54082d5226d',
+//   },
+//   {
+//     name: 'Fusion',
+//     description: 'Ford midsize sedan',
+//     vehicleMakeId: '599d857a-aabd-4de8-8f7a-62bff0265590',
+//     vehicleTypeId: '3ecbce33-1b2f-47fd-970b-6ff520fa5c10',
+//   },
+
+//   // Nissan
+//   {
+//     name: 'Altima',
+//     description: 'Nissan midsize sedan',
+//     vehicleMakeId: '3981682f-d230-46b0-8a8d-601e6929a9c6',
+//     vehicleTypeId: '3ecbce33-1b2f-47fd-970b-6ff520fa5c10',
+//   },
+//   {
+//     name: 'Rogue',
+//     description: 'Nissan compact SUV',
+//     vehicleMakeId: '3981682f-d230-46b0-8a8d-601e6929a9c6',
+//     vehicleTypeId: '5b67ad53-96b6-49cb-a213-a54082d5226d',
+//   },
+// ];
+
+// export async function seedVehicleModels(prisma: PrismaClient) {
+//   for (const model of vehicleModels) {
+//     const code = model.name
+//       .normalize('NFKD')
+//       .replace(/[\u0300-\u036f]/g, '')
+//       .toUpperCase()
+//       .replace(/[^A-Z0-9]+/g, '_')
+//       .replace(/^_+|_+$/g, '');
+
+//     await prisma.vehicleModel.upsert({
+//       where: {
+//         vehicleMakeId_code: {
+//           vehicleMakeId: model.vehicleMakeId,
+//           code,
+//         },
+//       },
+//       update: {
+//         name: model.name,
+//         description: model.description,
+//         vehicleTypeId: model.vehicleTypeId,
+//         status: VehicleMasterStatus.ACTIVE,
+//       },
+//       create: {
+//         ...model,
+//         code,
+//         status: VehicleMasterStatus.ACTIVE,
+//       },
+//     });
+//   }
+
+//   console.log(`Successfully seeded ${vehicleModels.length} vehicle models.`);
+// }
 
 // const prisma = new PrismaClient();
 
-// const ROLES = [
-//   {
-//     name: 'Rider',
-//     code: 'RIDER',
-//     description: 'Customer who books bike rides',
-//   },
-//   {
-//     name: 'Driver',
-//     code: 'DRIVER',
-//     description: 'Driver who accepts and completes rides',
-//   },
-//   {
-//     name: 'Super Admin',
-//     code: 'SUPER_ADMIN',
-//     description: 'Platform administrator',
-//   },
-// ] as const;
-
 // async function main() {
-//   const email = process.env.SUPER_ADMIN_EMAIL?.trim().toLowerCase();
-//   const password = process.env.SUPER_ADMIN_PASSWORD;
-//   const firstName = process.env.SUPER_ADMIN_FIRST_NAME || 'Super Admin';
+ 
 
-//   if (!email || !password) {
-//     throw new Error(
-//       'SUPER_ADMIN_EMAIL and SUPER_ADMIN_PASSWORD are required',
-//     );
-//   }
-
-//   if (password.length < 12) {
-//     throw new Error('Super Admin password must be at least 12 characters');
-//   }
-
-//   await prisma.$transaction(async (tx) => {
-//     // 1. Create all system roles
-//     const roleRecords = await Promise.all(
-//       ROLES.map((role) =>
-//         tx.role.upsert({
-//           where: { code: role.code },
-//           update: {},
-//           create: {
-//             ...role,
-//             isSystem: true,
-//             isActive: true,
-//           },
-//         }),
-//       ),
-//     );
-
-//     const superAdminRole = roleRecords.find(
-//       (role) => role.code === 'SUPER_ADMIN',
-//     );
-
-//     if (!superAdminRole || !superAdminRole.isActive || superAdminRole.deletedAt) {
-//       throw new Error('SUPER_ADMIN role is inactive or deleted');
-//     }
-
-//     // 2. Create the first Super Admin user
-//     const user = await tx.user.upsert({
-//       where: { email },
-//       update: {},
-//       create: {
-//         firstName,
-//         email,
-//         emailVerified: true,
-//         status: UserStatus.ACTIVE,
-//       },
-//     });
-
-//     if (user.status !== UserStatus.ACTIVE || user.deletedAt) {
-//       throw new Error('Super Admin user is not active');
-//     }
-
-//     // 3. Create email/password authentication provider
-//     const existingProvider = await tx.authProvider.findUnique({
-//       where: {
-//         provider_providerUserId: {
-//           provider: AuthProviderType.EMAIL_PASSWORD,
-//           providerUserId: email,
-//         },
-//       },
-//     });
-
-//     if (existingProvider && existingProvider.userId !== user.id) {
-//       throw new Error('Email provider is linked to another user');
-//     }
-
-//     if (!existingProvider) {
-//       const passwordHash = await argon2.hash(password, {
-//         type: argon2.argon2id,
-//       });
-
-//       await tx.authProvider.create({
-//         data: {
-//           userId: user.id,
-//           provider: AuthProviderType.EMAIL_PASSWORD,
-//           providerUserId: email,
-//           passwordHash,
-//           isPrimary: true,
-//         },
-//       });
-//     }
-
-//     // 4. Assign Super Admin role
-//     const existingAssignment = await tx.userRole.findUnique({
-//       where: {
-//         userId_roleId: {
-//           userId: user.id,
-//           roleId: superAdminRole.id,
-//         },
-//       },
-//     });
-
-//     if (existingAssignment?.isActive === false) {
-//       throw new Error(
-//         'Super Admin role assignment was revoked. Review it manually before reactivating.',
-//       );
-//     }
-
-//     if (!existingAssignment) {
-//       await tx.userRole.create({
-//         data: {
-//           userId: user.id,
-//           roleId: superAdminRole.id,
-//           isActive: true,
-//         },
-//       });
-//     }
-
-//     console.log('Initial Super Admin seeded successfully:', user.id);
-//     console.log('Roles created or verified:', roleRecords.length);
-//   }, {
-//     maxWait: 10000,
-//     timeout: 20000,
-//   },);
+//   // 2. Seed vehicle models
+//   await seedVehicleModels(prisma);
 // }
 
 // main()

@@ -4,11 +4,11 @@ generator client {
 }
 
 datasource db {
-  provider   = "postgresql"
-  url        = env("DATABASE_URL")
-  directUrl  = env("DIRECT_URL")
+  provider          = "postgresql"
+  url               = env("DATABASE_URL")
+  directUrl         = env("DIRECT_URL")
   shadowDatabaseUrl = env("SHADOW_DATABASE_URL")
-  extensions = [postgis]
+  extensions        = [postgis]
 }
 
 enum UserStatus {
@@ -94,6 +94,13 @@ enum AuditStatus {
   FAILURE
 
   @@map("audit_status")
+}
+
+enum VehicleMasterStatus {
+  ACTIVE
+  INACTIVE
+
+  @@map("vehicle_master_status")
 }
 
 model User {
@@ -346,30 +353,120 @@ model ServiceAreaBoundaryHistory {
   @@map("service_area_boundary_history")
 }
 
-
 model AdminAuditLog {
-  id          String      @id @default(uuid()) @db.Uuid
-  adminId     String      @db.Uuid
+  id      String @id @default(uuid()) @db.Uuid
+  adminId String @db.Uuid
 
-  module      String      @db.VarChar(50)
-  entity      String      @db.VarChar(100)
-  entityId    String?     @db.VarChar(100)
+  module   String  @db.VarChar(50)
+  entity   String  @db.VarChar(100)
+  entityId String? @db.VarChar(100)
 
-  action      AuditAction
-  status      AuditStatus @default(SUCCESS)
+  action AuditAction
+  status AuditStatus @default(SUCCESS)
 
-  oldValues   Json?       @db.JsonB
-  newValues   Json?       @db.JsonB
+  oldValues Json? @db.JsonB
+  newValues Json? @db.JsonB
 
-  description String?     @db.VarChar(500)
+  description String? @db.VarChar(500)
 
-  ipAddress   String?     @db.VarChar(45)
-  userAgent   String?     @db.Text
+  ipAddress String? @db.VarChar(45)
+  userAgent String? @db.Text
 
-  createdAt   DateTime    @default(now()) @db.Timestamptz(6)
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
 
   @@index([adminId, createdAt])
   @@index([module, entityId])
   @@index([action, createdAt])
   @@map("admin_audit_logs")
+}
+
+model VehicleType {
+  id                String              @id @default(uuid()) @db.Uuid
+  name              String              @unique @db.VarChar(80)
+  code              String              @unique @db.VarChar(50)
+  description       String?             @db.VarChar(500)
+  passengerCapacity Int                 @map("passenger_capacity")
+  status            VehicleMasterStatus @default(ACTIVE)
+
+  createdById String? @map("created_by_id") @db.Uuid
+  updatedById String? @map("updated_by_id") @db.Uuid
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  vehicleModels VehicleModel[]
+
+  @@index([status, deletedAt])
+  @@map("vehicle_types")
+}
+
+model VehicleMake {
+  id String @id @default(uuid()) @db.Uuid
+
+  name        String              @unique @db.VarChar(100)
+  code        String              @unique @db.VarChar(50)
+  description String?             @db.VarChar(500)
+  status      VehicleMasterStatus @default(ACTIVE)
+
+  createdById String? @map("created_by_id") @db.Uuid
+  updatedById String? @map("updated_by_id") @db.Uuid
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  models VehicleModel[]
+
+  @@index([status, deletedAt])
+  @@map("vehicle_makes")
+}
+
+model VehicleModel {
+  id String @id @default(uuid()) @db.Uuid
+
+  name        String              @db.VarChar(100)
+  code        String              @db.VarChar(50)
+  description String?             @db.VarChar(500)
+  status      VehicleMasterStatus @default(ACTIVE)
+
+  vehicleTypeId String @map("vehicle_type_id") @db.Uuid
+  vehicleMakeId String @map("vehicle_make_id") @db.Uuid
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  vehicleType VehicleType @relation(fields: [vehicleTypeId], references: [id], onDelete: Restrict)
+  vehicleMake VehicleMake @relation(fields: [vehicleMakeId], references: [id], onDelete: Restrict)
+
+  @@unique([vehicleMakeId, name])
+  @@unique([vehicleMakeId, code])
+  @@index([vehicleTypeId, status])
+  @@index([status, deletedAt])
+  @@map("vehicle_models")
+}
+
+model VehicleDocumentType {
+  id String @id @default(uuid()) @db.Uuid
+
+  name        String  @unique @db.VarChar(100)
+  code        String  @unique @db.VarChar(100)
+  description String? @db.Text
+
+  isMandatory    Boolean @default(true)
+  requiresExpiry Boolean @default(false)
+
+  status VehicleMasterStatus @default(ACTIVE)
+
+  createdById String  @db.Uuid
+  updatedById String? @db.Uuid
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  @@index([status])
+  @@index([deletedAt])
+  @@map("vehicle_document_types")
 }
