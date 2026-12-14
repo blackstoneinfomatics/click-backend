@@ -1,146 +1,87 @@
 
-// import 'dotenv/config';
+import 'dotenv/config';
 
-// import {
-//   PrismaClient,
-//   AuthProviderType,
-//   UserStatus,
-// } from '@prisma/client';
+import {
+  PrismaClient,
+  AuthProviderType,
+  UserStatus,
+  DriverCategory,
+  DriverEmploymentType,
+  DriverOnboardingSource,
+} from '@prisma/client';
 
 
-// import {VehicleMasterStatus } from '@prisma/client';
+async function seedDriverProfiles(prisma: PrismaClient) {
+  const users = await prisma.user.findMany({
+    where: {
+      deletedAt: null,
+      status: UserStatus.ACTIVE,
+      userRoles: {
+        some: {
+          isActive: true,
+          revokedAt: null,
+          role: {
+            code: 'DRIVER',
+            isActive: true,
+            deletedAt: null,
+          },
+        },
+      },
+    },
+    select: {
+      id: true,
+      driverProfile: {
+        select: { id: true },
+      },
+    },
+  });
 
-// const vehicleModels = [
-//   // Toyota
-//   {
-//     name: 'Camry',
-//     description: 'Toyota midsize sedan',
-//     vehicleMakeId: 'eb61ba44-6bdb-4a69-a53a-d9717a2999a3',
-//     vehicleTypeId: '3ecbce33-1b2f-47fd-970b-6ff520fa5c10',
-//   },
-//   {
-//     name: 'Corolla',
-//     description: 'Toyota compact sedan',
-//     vehicleMakeId: 'eb61ba44-6bdb-4a69-a53a-d9717a2999a3',
-//     vehicleTypeId: '3ecbce33-1b2f-47fd-970b-6ff520fa5c10',
-//   },
-//   {
-//     name: 'RAV4',
-//     description: 'Toyota compact SUV',
-//     vehicleMakeId: 'eb61ba44-6bdb-4a69-a53a-d9717a2999a3',
-//     vehicleTypeId: '5b67ad53-96b6-49cb-a213-a54082d5226d',
-//   },
+  let created = 0;
+  let skipped = 0;
 
-//   // Honda
-//   {
-//     name: 'Civic',
-//     description: 'Honda compact sedan',
-//     vehicleMakeId: '21bbdbc2-594e-425d-8e79-513a866e8f15',
-//     vehicleTypeId: '3ecbce33-1b2f-47fd-970b-6ff520fa5c10',
-//   },
-//   {
-//     name: 'Accord',
-//     description: 'Honda midsize sedan',
-//     vehicleMakeId: '21bbdbc2-594e-425d-8e79-513a866e8f15',
-//     vehicleTypeId: '3ecbce33-1b2f-47fd-970b-6ff520fa5c10',
-//   },
-//   {
-//     name: 'CR-V',
-//     description: 'Honda compact SUV',
-//     vehicleMakeId: '21bbdbc2-594e-425d-8e79-513a866e8f15',
-//     vehicleTypeId: '5b67ad53-96b6-49cb-a213-a54082d5226d',
-//   },
+  for (const user of users) {
+    if (user.driverProfile) {
+      skipped++;
+      continue;
+    }
 
-//   // Hyundai
-//   {
-//     name: 'Elantra',
-//     description: 'Hyundai compact sedan',
-//     vehicleMakeId: '8bc3c9c3-6ec7-4e20-af2b-fb5d93e126f9',
-//     vehicleTypeId: '3ecbce33-1b2f-47fd-970b-6ff520fa5c10',
-//   },
-//   {
-//     name: 'Tucson',
-//     description: 'Hyundai compact SUV',
-//     vehicleMakeId: '8bc3c9c3-6ec7-4e20-af2b-fb5d93e126f9',
-//     vehicleTypeId: '5b67ad53-96b6-49cb-a213-a54082d5226d',
-//   },
+    const result = await prisma.$queryRaw<{ id: bigint }[]>`
+  SELECT nextval('public.driver_employee_code_seq') AS id
+`;
 
-//   // Ford
-//   {
-//     name: 'Escape',
-//     description: 'Ford compact SUV',
-//     vehicleMakeId: '599d857a-aabd-4de8-8f7a-62bff0265590',
-//     vehicleTypeId: '5b67ad53-96b6-49cb-a213-a54082d5226d',
-//   },
-//   {
-//     name: 'Fusion',
-//     description: 'Ford midsize sedan',
-//     vehicleMakeId: '599d857a-aabd-4de8-8f7a-62bff0265590',
-//     vehicleTypeId: '3ecbce33-1b2f-47fd-970b-6ff520fa5c10',
-//   },
+const employeeCode = `EMP${result[0].id.toString().padStart(6, '0')}`;
 
-//   // Nissan
-//   {
-//     name: 'Altima',
-//     description: 'Nissan midsize sedan',
-//     vehicleMakeId: '3981682f-d230-46b0-8a8d-601e6929a9c6',
-//     vehicleTypeId: '3ecbce33-1b2f-47fd-970b-6ff520fa5c10',
-//   },
-//   {
-//     name: 'Rogue',
-//     description: 'Nissan compact SUV',
-//     vehicleMakeId: '3981682f-d230-46b0-8a8d-601e6929a9c6',
-//     vehicleTypeId: '5b67ad53-96b6-49cb-a213-a54082d5226d',
-//   },
-// ];
+    await prisma.driverProfile.create({
+      data: {
+        userId: user.id,
+        employeeCode,
+        driverCategory: DriverCategory.SUBSCRIPTION_DRIVER,
+        employmentType: DriverEmploymentType.INDEPENDENT_CONTRACTOR,
+        onboardingSource: DriverOnboardingSource.SELF_REGISTERED,
+      },
+    });
 
-// export async function seedVehicleModels(prisma: PrismaClient) {
-//   for (const model of vehicleModels) {
-//     const code = model.name
-//       .normalize('NFKD')
-//       .replace(/[\u0300-\u036f]/g, '')
-//       .toUpperCase()
-//       .replace(/[^A-Z0-9]+/g, '_')
-//       .replace(/^_+|_+$/g, '');
+    created++;
+  }
 
-//     await prisma.vehicleModel.upsert({
-//       where: {
-//         vehicleMakeId_code: {
-//           vehicleMakeId: model.vehicleMakeId,
-//           code,
-//         },
-//       },
-//       update: {
-//         name: model.name,
-//         description: model.description,
-//         vehicleTypeId: model.vehicleTypeId,
-//         status: VehicleMasterStatus.ACTIVE,
-//       },
-//       create: {
-//         ...model,
-//         code,
-//         status: VehicleMasterStatus.ACTIVE,
-//       },
-//     });
-//   }
+  console.log(`Driver profiles created: ${created}`);
+  console.log(`Already existing profiles skipped: ${skipped}`);
+}
 
-//   console.log(`Successfully seeded ${vehicleModels.length} vehicle models.`);
-// }
+const prisma = new PrismaClient();
 
-// const prisma = new PrismaClient();
-
-// async function main() {
+async function main() {
  
 
-//   // 2. Seed vehicle models
-//   await seedVehicleModels(prisma);
-// }
+  // 2. Seed vehicle models
+  await seedDriverProfiles(prisma);
+}
 
-// main()
-//   .catch((error) => {
-//     console.error('Seed failed:', error);
-//     process.exitCode = 1;
-//   })
-//   .finally(async () => {
-//     await prisma.$disconnect();
-//   });
+main()
+  .catch((error) => {
+    console.error('Seed failed:', error);
+    process.exitCode = 1;
+  })
+  .finally(async () => {
+    await prisma.$disconnect();
+  });

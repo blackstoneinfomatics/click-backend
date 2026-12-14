@@ -303,4 +303,130 @@ export class UserRepository {
 
     return `USR${result[0].id.toString().padStart(6, '0')}`;
   }
+
+  async findByPhoneNumberWithTransaction(
+  tx: Prisma.TransactionClient,
+  phoneNumber: string,
+) {
+  return tx.user.findFirst({
+    where: {
+      phoneNumber,
+      deletedAt: null,
+    },
+    include: {
+      userRoles: {
+        where: {
+          isActive: true,
+          revokedAt: null,
+        },
+        include: {
+          role: true,
+        },
+      },
+    },
+  });
+}
+
+async createUserWithTransaction(
+  tx: Prisma.TransactionClient,
+  data: {
+    phoneNumber: string;
+    firstName: string;
+    lastName?: string;
+    email?: string;
+    gender?: Gender;
+    dateOfBirth?: Date;
+  },
+) {
+  const userCode = await this.generateUserCode(tx);
+
+  return tx.user.create({
+    data: {
+      userCode,
+      phoneNumber: data.phoneNumber,
+      firstName: data.firstName,
+      lastName: data.lastName,
+      displayName: [data.firstName, data.lastName]
+        .filter(Boolean)
+        .join(' '),
+      email: data.email,
+      gender: data.gender,
+      dateOfBirth: data.dateOfBirth,
+      phoneVerified: false,
+      status: 'ACTIVE',
+    },
+  });
+}
+
+async findRoleByCodeWithTransaction(
+  tx: Prisma.TransactionClient,
+  roleCode: string,
+) {
+  return tx.role.findFirst({
+    where: {
+      code: roleCode,
+      isActive: true,
+      deletedAt: null,
+    },
+  });
+}
+
+async findByPhoneNumberIncludingDeletedWithTransaction(
+  tx: Prisma.TransactionClient,
+  phoneNumber: string,
+) {
+  return tx.user.findFirst({
+    where: {
+      phoneNumber,
+    },
+    include: {
+      userRoles: {
+        include: {
+          role: true,
+        },
+      },
+    },
+  });
+}
+
+async assignRoleToExistingUserWithTransaction(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  roleId: string,
+) {
+  const existingRole = await tx.userRole.findUnique({
+    where: {
+      userId_roleId: {
+        userId,
+        roleId,
+      },
+    },
+  });
+
+  if (existingRole) {
+    if (existingRole.isActive && !existingRole.revokedAt) {
+      return existingRole;
+    }
+
+    return tx.userRole.update({
+      where: {
+        id: existingRole.id,
+      },
+      data: {
+        isActive: true,
+        assignedAt: new Date(),
+        revokedAt: null,
+        revokedBy: null,
+      },
+    });
+  }
+
+  return tx.userRole.create({
+    data: {
+      userId,
+      roleId,
+      isActive: true,
+    },
+  });
+}
 }

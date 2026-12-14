@@ -59,20 +59,15 @@ export class VehicleDocumentTypeService {
   }
 
   async findAll(query: GetVehicleDocumentTypesDto) {
-    const { skip, take } = getPagination(query);
-
-    const [items, totalItems] =
-      await this.vehicleDocumentTypeRepository.findAll(
-        query,
-        skip,
-        take,
-      );
+    
+     const { items, totalItems, page, limit } =
+      await this.vehicleDocumentTypeRepository.findAll(query);
 
     return createPaginatedResult(
       items,
       totalItems,
-      query.page,
-      query.limit,
+      page,
+      limit,
     );
   }
 

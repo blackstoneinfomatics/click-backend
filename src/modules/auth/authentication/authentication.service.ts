@@ -9,7 +9,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 
-import { AuthPlatform, AuthProviderType, UserStatus } from '@prisma/client';
+import { AuthPlatform, AuthProviderType, DriverEmploymentType, UserStatus } from '@prisma/client';
 
 import * as argon2 from 'argon2';
 import { PLATFORM_ROLE_MAP } from '../constants/platform-role.map';
@@ -37,6 +37,7 @@ import { OtpService } from '@/modules/otp/services/otp.service';
 import { VerifyOtpRequestDto } from './dto/verify-otp-request.dto';
 import { RegisterRequestDto } from './dto/register-request.dto';
 import { UsersService } from '@/modules/users/users.service';
+import { DriverProfileService } from '@/modules/drivers/services/driver-profile.service';
 
 @Injectable()
 export class AuthenticationService {
@@ -49,6 +50,7 @@ export class AuthenticationService {
     private readonly redis: RedisService,
     private readonly otpService: OtpService,
     private readonly usersService: UsersService,
+    private readonly driverProfileService: DriverProfileService
   ) {}
 
   async emailPasswordLogin(
@@ -700,6 +702,13 @@ export class AuthenticationService {
       user.id,
       dto.phoneNumber,
     );
+
+    if (roleCode === 'DRIVER') {
+      await this.driverProfileService.createForSelfRegistration(
+        user.id,
+        DriverEmploymentType.INDEPENDENT_CONTRACTOR,
+      );
+    }
 
     // 7. Create session and issue tokens.
     const tokens = await this.issueTokensAndCreateSession({

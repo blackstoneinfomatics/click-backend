@@ -82,6 +82,7 @@ import { ServiceAreaModule } from './modules/service-area/service-area.module';
     OtpModule,
     AuditLogModule,
     ServiceAreaModule,
+    DriversModule,
   ],
   controllers: [AppController],
   providers: [

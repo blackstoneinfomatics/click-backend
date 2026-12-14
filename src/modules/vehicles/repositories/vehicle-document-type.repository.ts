@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Prisma, VehicleMasterStatus } from '@prisma/client';
 
 import { PrismaService } from '@/infrastructure/database/prisma.service';
+import { getPagination } from '@/common/utils/pagination.util';
 
 import { GetVehicleDocumentTypesDto } from '../dto/vehicle-document-type/get-vehicle-document-types.dto';
 
@@ -15,63 +16,59 @@ export class VehicleDocumentTypeRepository {
     });
   }
 
-  async findAll(
-    query: GetVehicleDocumentTypesDto,
-    skip: number,
-    take: number,
-  ) {
-    const where: Prisma.VehicleDocumentTypeWhereInput = {
-      deletedAt: null,
+ async findAll(query: GetVehicleDocumentTypesDto) {
+  const {
+    page,
+    limit,
+    search,
+    status,
+    isMandatory,
+    requiresExpiry,
+    sortBy = 'createdAt',
+    sortOrder = 'desc',
+  } = query;
 
-      ...(query.status && {
-        status: query.status,
-      }),
+  const where: Prisma.VehicleDocumentTypeWhereInput = {
+    deletedAt: null,
 
-      ...(query.isMandatory !== undefined && {
-        isMandatory: query.isMandatory,
-      }),
+    ...(status && { status }),
 
-      ...(query.requiresExpiry !== undefined && {
-        requiresExpiry: query.requiresExpiry,
-      }),
+    ...(isMandatory !== undefined && { isMandatory }),
 
-      ...(query.search && {
-        OR: [
-          {
-            name: {
-              contains: query.search,
-              mode: 'insensitive',
-            },
+    ...(requiresExpiry !== undefined && { requiresExpiry }),
+
+    ...(search && {
+      OR: [
+        {
+          name: {
+            contains: search,
+            mode: 'insensitive',
           },
-          {
-            code: {
-              contains: query.search,
-              mode: 'insensitive',
-            },
+        },
+        {
+          code: {
+            contains: search,
+            mode: 'insensitive',
           },
-        ],
-      }),
-    };
+        },
+      ],
+    }),
+  };
 
-    const orderBy: Prisma.VehicleDocumentTypeOrderByWithRelationInput = {
-      [query.sortBy ?? 'createdAt']: query.sortOrder ?? 'desc',
-    };
+  const [items, totalItems] = await Promise.all([
+    this.prisma.vehicleDocumentType.findMany({
+      where,
+      ...getPagination(query),
+      orderBy: {
+        [sortBy]: sortOrder,
+      },
+    }),
 
-    const [items, totalItems] = await Promise.all([
-      this.prisma.vehicleDocumentType.findMany({
-        where,
-        skip,
-        take,
-        orderBy,
-      }),
+    this.prisma.vehicleDocumentType.count({ where }),
+  ]);
 
-      this.prisma.vehicleDocumentType.count({
-        where,
-      }),
-    ]);
-
-    return [items, totalItems] as const;
-  }
+  return { items, totalItems, page, limit };
+}
 
   async findById(id: string) {
     return this.prisma.vehicleDocumentType.findFirst({

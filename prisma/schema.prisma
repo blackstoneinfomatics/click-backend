@@ -103,6 +103,65 @@ enum VehicleMasterStatus {
   @@map("vehicle_master_status")
 }
 
+enum DriverCategory {
+  SUBSCRIPTION_DRIVER
+  COMPANY_DRIVER
+
+  @@map("driver_category")
+}
+
+enum DriverEmploymentType {
+  FULL_TIME
+  PART_TIME
+  INDEPENDENT_CONTRACTOR
+
+  @@map("driver_employment_type")
+}
+
+enum DriverOnboardingSource {
+  ADMIN
+  SELF_REGISTERED
+
+  @@map("driver_onboarding_source")
+}
+
+enum DriverOnboardingStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  ACTION_REQUIRED
+  UNDER_REVIEW
+  COMPLETED
+  REJECTED
+
+  @@map("driver_onboarding_status")
+}
+
+enum DriverApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+
+  @@map("driver_approval_status")
+}
+
+enum DriverOperationalStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+  DEACTIVATED
+
+  @@map("driver_operational_status")
+}
+
+enum DriverEligibilityStatus {
+  PENDING
+  ELIGIBLE
+  INELIGIBLE
+  RESTRICTED
+
+  @@map("driver_eligibility_status")
+}
+
 model User {
   id          String  @id @default(uuid()) @db.Uuid
   userCode    String  @unique @map("user_code")
@@ -126,10 +185,12 @@ model User {
   deletedAt DateTime?
 
   // Relations
-  userRoles           UserRole[]
-  authProviders       AuthProvider[]
-  activeSessions      ActiveSession[]
-  passwordResetTokens PasswordResetToken[]
+  userRoles              UserRole[]
+  authProviders          AuthProvider[]
+  activeSessions         ActiveSession[]
+  passwordResetTokens    PasswordResetToken[]
+  driverProfile          DriverProfile?       @relation("UserDriverProfile")
+  approvedDriverProfiles DriverProfile[]      @relation("DriverProfileApprovedBy")
 
   @@index([status])
   @@map("users")
@@ -469,4 +530,43 @@ model VehicleDocumentType {
   @@index([status])
   @@index([deletedAt])
   @@map("vehicle_document_types")
+}
+
+model DriverProfile {
+  id String @id @default(uuid()) @db.Uuid
+
+  userId String @unique @db.Uuid
+
+  driverCategory   DriverCategory
+  employmentType   DriverEmploymentType
+  onboardingSource DriverOnboardingSource
+
+  employeeCode String? @unique
+
+  onboardingStatus  DriverOnboardingStatus  @default(NOT_STARTED)
+  approvalStatus    DriverApprovalStatus    @default(PENDING)
+  operationalStatus DriverOperationalStatus @default(INACTIVE)
+  eligibilityStatus DriverEligibilityStatus @default(PENDING)
+
+  onboardingCompletedAt DateTime?
+  approvedAt            DateTime?
+
+  approvedById String? @db.Uuid
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  // Relations
+  user User @relation("UserDriverProfile", fields: [userId], references: [id], onDelete: Restrict)
+
+  approvedBy User? @relation("DriverProfileApprovedBy", fields: [approvedById], references: [id], onDelete: SetNull)
+
+  @@index([driverCategory])
+  @@index([onboardingStatus])
+  @@index([approvalStatus])
+  @@index([operationalStatus])
+  @@index([eligibilityStatus])
+  @@index([driverCategory, operationalStatus])
+  @@map("driver_profiles")
 }

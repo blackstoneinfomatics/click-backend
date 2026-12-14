@@ -127,6 +127,38 @@ async createPhoneOtpProvider(
     throw error;
   }
 }
+async createPhoneOtpProviderWithTransaction(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  phoneNumber: string,
+) {
+  const existing = await tx.authProvider.findUnique({
+    where: {
+      provider_providerUserId: {
+        provider: AuthProviderType.PHONE_OTP,
+        providerUserId: phoneNumber,
+      },
+    },
+  });
 
+  if (existing) {
+    if (existing.userId !== userId) {
+      throw new ConflictException(
+        'Phone number is already linked to another account',
+      );
+    }
+
+    return existing;
+  }
+
+  return tx.authProvider.create({
+    data: {
+      userId,
+      provider: AuthProviderType.PHONE_OTP,
+      providerUserId: phoneNumber,
+      isPrimary: true,
+    },
+  });
+}
 
 }
