@@ -12,6 +12,10 @@ import { AdminVehicleModelLookupController } from './controller/admin/admin-vehi
 import { AdminVehicleDocumentTypeController } from './controller/admin/admin-vehicle-document-type.controller';
 import { VehicleDocumentTypeRepository } from './repositories/vehicle-document-type.repository';
 import { VehicleDocumentTypeService } from './services/vehicle-document-type.service';
+import { VehicleService } from './services/vehicle.service';
+import { VehicleRepository } from './repositories/vehicle.repository';
+import { AdminVehicleController } from './controller/admin/admin-vehicle.controller';
+import { DriverVehicleController } from './controller/driver/driver-vehicle.controller';
 
 @Module({
   controllers: [
@@ -20,6 +24,8 @@ import { VehicleDocumentTypeService } from './services/vehicle-document-type.ser
     AdminVehicleMakeController,
     AdminVehicleModelController,
     AdminVehicleDocumentTypeController,
+    AdminVehicleController,
+    DriverVehicleController,
   ],
   providers: [
     VehicleTypeService,
@@ -30,6 +36,8 @@ import { VehicleDocumentTypeService } from './services/vehicle-document-type.ser
     VehicleModelRepository,
     VehicleDocumentTypeService,
     VehicleDocumentTypeRepository,
+    VehicleService,
+    VehicleRepository,  
   ],
   exports: [VehicleTypeService, VehicleMakeService, VehicleModelService, VehicleDocumentTypeService],
 })

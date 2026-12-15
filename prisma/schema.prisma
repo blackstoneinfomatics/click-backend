@@ -162,6 +162,29 @@ enum DriverEligibilityStatus {
   @@map("driver_eligibility_status")
 }
 
+enum VehicleOwnerType {
+  DRIVER
+  COMPANY
+
+  @@map("vehicle_owner_type")
+}
+
+enum VehicleApprovalStatus {
+  NOT_REQUIRED
+  PENDING
+  APPROVED
+  REJECTED
+
+  @@map("vehicle_approval_status")
+}
+
+enum VehicleStatus {
+  ACTIVE
+  INACTIVE
+
+  @@map("vehicle_status")
+}
+
 model User {
   id          String  @id @default(uuid()) @db.Uuid
   userCode    String  @unique @map("user_code")
@@ -191,6 +214,9 @@ model User {
   passwordResetTokens    PasswordResetToken[]
   driverProfile          DriverProfile?       @relation("UserDriverProfile")
   approvedDriverProfiles DriverProfile[]      @relation("DriverProfileApprovedBy")
+  ownedVehicles          Vehicle[]            @relation("VehicleOwner")
+  createdVehicles        Vehicle[]            @relation("VehicleCreatedBy")
+  updatedVehicles        Vehicle[]            @relation("VehicleUpdatedBy")
 
   @@index([status])
   @@map("users")
@@ -498,6 +524,8 @@ model VehicleModel {
   updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
   deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
 
+  vehicles Vehicle[]
+
   vehicleType VehicleType @relation(fields: [vehicleTypeId], references: [id], onDelete: Restrict)
   vehicleMake VehicleMake @relation(fields: [vehicleMakeId], references: [id], onDelete: Restrict)
 
@@ -545,7 +573,7 @@ model DriverProfile {
 
   onboardingStatus  DriverOnboardingStatus  @default(NOT_STARTED)
   approvalStatus    DriverApprovalStatus    @default(PENDING)
-  operationalStatus DriverOperationalStatus @default(INACTIVE)
+  operationalStatus DriverOperationalStatus @default(ACTIVE)
   eligibilityStatus DriverEligibilityStatus @default(PENDING)
 
   onboardingCompletedAt DateTime?
@@ -569,4 +597,43 @@ model DriverProfile {
   @@index([eligibilityStatus])
   @@index([driverCategory, operationalStatus])
   @@map("driver_profiles")
+}
+
+model Vehicle {
+  id String @id @default(uuid()) @db.Uuid
+
+  vehicleModelId String @map("vehicle_model_id") @db.Uuid
+
+  registrationNumber String @unique @map("registration_number") @db.VarChar(20)
+  manufacturingYear  Int    @map("manufacturing_year")
+  color              String @db.VarChar(50)
+
+  ownerType   VehicleOwnerType @map("owner_type")
+  ownerUserId String?          @map("owner_user_id") @db.Uuid
+
+  approvalStatus VehicleApprovalStatus @default(PENDING) @map("approval_status")
+  status         VehicleStatus         @default(ACTIVE)
+
+  createdById String  @map("created_by_id") @db.Uuid
+  updatedById String? @map("updated_by_id") @db.Uuid
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  // Relations
+  vehicleModel VehicleModel @relation(fields: [vehicleModelId], references: [id], onDelete: Restrict)
+
+  owner User? @relation("VehicleOwner", fields: [ownerUserId], references: [id], onDelete: Restrict)
+
+  createdBy User @relation("VehicleCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+
+  updatedBy User? @relation("VehicleUpdatedBy", fields: [updatedById], references: [id], onDelete: Restrict)
+
+  @@index([vehicleModelId])
+  @@index([ownerType, ownerUserId])
+  @@index([approvalStatus])
+  @@index([status, deletedAt])
+  @@index([createdAt])
+  @@map("vehicles")
 }
