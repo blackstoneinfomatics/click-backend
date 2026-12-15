@@ -1,6 +1,7 @@
-import { Transform } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   IsDateString,
+  IsDefined,
   IsEmail,
   IsEnum,
   IsNotEmpty,
@@ -9,9 +10,11 @@ import {
   IsString,
   Matches,
   MaxLength,
+  ValidateNested,
 } from 'class-validator';
 
 import { DriverCategory, DriverEmploymentType, Gender } from '@prisma/client';
+import { CreateAddressDto } from '@/modules/users/dto/address/create-address.dto';
 
 export class CreateDriverProfileDto {
   @IsString()
@@ -55,4 +58,9 @@ export class CreateDriverProfileDto {
 
   @IsEnum(DriverEmploymentType)
   employmentType!: DriverEmploymentType;
+
+  @IsDefined()
+  @ValidateNested()
+  @Type(() => CreateAddressDto)
+  address!: CreateAddressDto;
 }

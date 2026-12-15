@@ -5,10 +5,10 @@ import {
   InternalServerErrorException,
   Logger,
 } from '@nestjs/common';
-import { JwtVerifyClaims } from '../auth/jwt/interfaces/jwtclaims.interface';
-import { UserRepository } from './repositories/users.repository';
-import { CurrentUserResponse } from './interfaces/current-user-response.interface';
-import { UpdateProfileDto } from './dto/update-profile.dto';
+import { JwtVerifyClaims } from '../../auth/jwt/interfaces/jwtclaims.interface';
+import { UserRepository } from '../repositories/users.repository';
+import { CurrentUserResponse } from '../interfaces/current-user-response.interface';
+import { UpdateProfileDto } from '../dto/update-profile.dto';
 import { Gender } from '@prisma/client';
 
 @Injectable()

@@ -36,7 +36,7 @@ import { SendOtpRequestDto } from './dto/send-otp-request.dto';
 import { OtpService } from '@/modules/otp/services/otp.service';
 import { VerifyOtpRequestDto } from './dto/verify-otp-request.dto';
 import { RegisterRequestDto } from './dto/register-request.dto';
-import { UsersService } from '@/modules/users/users.service';
+import { UsersService } from '@/modules/users/services/users.service';
 import { DriverProfileService } from '@/modules/drivers/services/driver-profile.service';
 
 @Injectable()

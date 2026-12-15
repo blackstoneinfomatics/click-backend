@@ -1,13 +1,13 @@
 import { CurrentUser } from '@/common/decorators/current-user.decorator';
 import { Body, Controller, Get, HttpCode, HttpStatus, Patch } from '@nestjs/common';
-import type { JwtVerifyClaims } from '../auth/jwt/interfaces/jwtclaims.interface';
-import { UsersService } from './users.service';
+import type { JwtVerifyClaims } from '../../auth/jwt/interfaces/jwtclaims.interface';
+import { UsersService } from '@/modules/users/services/users.service';
 import { ResponseMessage } from '@/common/decorators/response-message.decorator';
 import { ROLES } from '@/common/constants/roles.constants';
-import { Roles } from '../auth/decorators/roles.decorator';
+import { Roles } from '../../auth/decorators/roles.decorator';
 import { ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
-import { UpdateProfileDto } from './dto/update-profile.dto';
+import { UpdateProfileDto } from '../dto/update-profile.dto';
 import { AuditLog } from '@/common/decorators/audit-log.decorator';
 import { AuditAction } from '@prisma/client';
 

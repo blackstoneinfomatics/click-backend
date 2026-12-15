@@ -14,7 +14,8 @@ import {
   Prisma,
   DriverOnboardingSource,
   DriverEmploymentType,
-  DriverCategory,} from '@prisma/client';
+  DriverCategory,
+} from '@prisma/client';
 
 import { PrismaService } from '@/infrastructure/database/prisma.service';
 
@@ -27,6 +28,7 @@ import { CreateDriverProfileDto } from '../dto/driver-profile/create-driver-prof
 import { GetDriverProfilesDto } from '../dto/driver-profile/get-driver-profiles.dto';
 import { UpdateDriverProfileDto } from '../dto/driver-profile/update-driver-profile.dto';
 import { createPaginatedResult } from '@/common/utils/pagination.util';
+import { UserAddressRepository } from '@/modules/users/repositories/user-address.repository';
 
 @Injectable()
 export class DriverProfileService {
@@ -35,6 +37,7 @@ export class DriverProfileService {
     private readonly userRepository: UserRepository,
     private readonly authProviderRepository: AuthProviderRepository,
     private readonly driverProfileRepository: DriverProfileRepository,
+    private readonly userAddressRepository : UserAddressRepository
   ) {}
 
   async create(dto: CreateDriverProfileDto, createdById: string) {
@@ -130,6 +133,13 @@ export class DriverProfileService {
             );
           }
 
+          await this.userAddressRepository.createWithTransaction(tx, user.id, {
+            ...dto.address,
+            country: dto.address.country.toUpperCase(),
+            isDefault: dto.address.isDefault ?? true,
+            isActive: true,
+          });
+
           return this.driverProfileRepository.create(tx, {
             user: {
               connect: { id: user.id },
@@ -159,16 +169,11 @@ export class DriverProfileService {
   }
 
   async findAll(query: GetDriverProfilesDto) {
-  const { items, totalItems, page, limit } =
-    await this.driverProfileRepository.findAll(query);
+    const { items, totalItems, page, limit } =
+      await this.driverProfileRepository.findAll(query);
 
-  return createPaginatedResult(
-    items,
-    totalItems,
-    page,
-    limit,
-  );
-}
+    return createPaginatedResult(items, totalItems, page, limit);
+  }
 
   async findById(id: string) {
     const driver = await this.driverProfileRepository.findById(id);
@@ -327,53 +332,49 @@ export class DriverProfileService {
   }
 
   async createForSelfRegistration(
-  userId: string,
-  employmentType: DriverEmploymentType,
-) {
-  try {
-    return await this.prisma.$transaction(
-      async (tx) => {
-        // 1. Check existing driver profile.
-        const existingProfile =
-          await this.driverProfileRepository.findByUserIdWithTransaction(
-            tx,
-            userId,
-          );
+    userId: string,
+    employmentType: DriverEmploymentType,
+  ) {
+    try {
+      return await this.prisma.$transaction(
+        async (tx) => {
+          // 1. Check existing driver profile.
+          const existingProfile =
+            await this.driverProfileRepository.findByUserIdWithTransaction(
+              tx,
+              userId,
+            );
 
-        if (existingProfile) {
-          throw new ConflictException(
-            'Driver profile already exists',
-          );
-        }
+          if (existingProfile) {
+            throw new ConflictException('Driver profile already exists');
+          }
 
-        // 2. Create subscription driver profile.
-        return this.driverProfileRepository.create(tx, {
-          user: {
-            connect: {
-              id: userId,
+          // 2. Create subscription driver profile.
+          return this.driverProfileRepository.create(tx, {
+            user: {
+              connect: {
+                id: userId,
+              },
             },
-          },
-          driverCategory: DriverCategory.SUBSCRIPTION_DRIVER,
-          employmentType,
-          onboardingSource: DriverOnboardingSource.SELF_REGISTERED,
-        });
-      },
-      {
-        maxWait: 10000,
-        timeout: 20000,
-      },
-    );
-  } catch (error) {
-    if (
-      error instanceof Prisma.PrismaClientKnownRequestError &&
-      error.code === 'P2002'
-    ) {
-      throw new ConflictException(
-        'Driver profile already exists',
+            driverCategory: DriverCategory.SUBSCRIPTION_DRIVER,
+            employmentType,
+            onboardingSource: DriverOnboardingSource.SELF_REGISTERED,
+          });
+        },
+        {
+          maxWait: 10000,
+          timeout: 20000,
+        },
       );
-    }
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
+        throw new ConflictException('Driver profile already exists');
+      }
 
-    throw error;
+      throw error;
+    }
   }
-}
 }
