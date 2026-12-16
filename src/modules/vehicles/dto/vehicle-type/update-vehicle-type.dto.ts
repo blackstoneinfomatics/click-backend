@@ -4,6 +4,7 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
+  IsUUID,
   Max,
   MaxLength,
   Min,
@@ -39,4 +40,12 @@ export class UpdateVehicleTypeDto {
   @Min(1)
   @Max(20)
   passengerCapacity?: number;
+
+   @ApiPropertyOptional({
+      example: '550e8400-e29b-41d4-a716-446655440000',
+      description: 'Previously uploaded image file ID',
+    })
+    @IsOptional()
+    @IsUUID()
+    imageFileId?: string;
 }

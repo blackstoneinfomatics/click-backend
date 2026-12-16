@@ -87,6 +87,7 @@ export class VehicleTypeRepository {
         code: true,
         description: true,
         passengerCapacity: true,
+         imageFileId:true,
         status: true,
         createdAt: true,
         updatedAt: true,

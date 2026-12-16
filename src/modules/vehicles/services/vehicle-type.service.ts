@@ -14,10 +14,15 @@ import { GetVehicleTypesDto } from '../dto/vehicle-type/get-vehicle-types.dto';
 import { UpdateVehicleTypeDto } from '../dto/vehicle-type/update-vehicle-type.dto';
 import { UpdateVehicleTypeStatusDto } from '../dto/vehicle-type/update-vehicle-type-status.dto';
 import { createPaginatedResult } from '@/common/utils/pagination.util';
+import { StorageService } from '@/infrastructure/storage/storage.service';
+import { UploadedFile } from '@/infrastructure/storage/interfaces/storage.types';
 
 @Injectable()
 export class VehicleTypeService {
-  constructor(private readonly vehicleTypeRepository: VehicleTypeRepository) {}
+  constructor(
+    private readonly vehicleTypeRepository: VehicleTypeRepository,
+    private readonly storageService: StorageService,
+  ) {}
 
   private generateCode(name: string): string {
     return name
@@ -38,6 +43,47 @@ export class VehicleTypeService {
 
     throw error;
   }
+
+  async uploadImage(
+  id: string,
+  file: UploadedFile,
+  userId: string,
+) {
+  const vehicleType = await this.vehicleTypeRepository.findById(id);
+
+  if (!vehicleType) {
+    throw new NotFoundException('Vehicle type not found.');
+  }
+
+  const storedFile = await this.storageService.upload(
+    file,
+    'vehicles/vehicle-types',
+    userId,
+  );
+
+  try {
+    const updatedVehicleType = await this.vehicleTypeRepository.update(
+      id,
+      {
+        imageFileId: storedFile.id,
+        updatedById: userId,
+      },
+    );
+
+    // Remove previous image after successful replacement.
+    if (vehicleType.imageFileId) {
+      await this.storageService.deleteFileById(
+        vehicleType.imageFileId,
+      );
+    }
+
+    return updatedVehicleType;
+  } catch (error) {
+    // Clean up newly uploaded file if DB update fails.
+    await this.storageService.deleteFileById(storedFile.id);
+    throw error;
+  }
+}
 
   // CREATE VEHICLE TYPE
   async create(dto: CreateVehicleTypeDto, userId: string) {

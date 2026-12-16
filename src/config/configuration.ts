@@ -5,6 +5,7 @@ import jwtConfig from './jwt.config';
 import bullmq from './bullmq';
 import brevoConfig from './brevo.config';
 import otpConfig from './otp.config';
+import sharepointConfig from './sharepoint.config';
 
 export default () => ({
   app: {
@@ -20,4 +21,5 @@ export default () => ({
   ...bullmq(),
   ...brevoConfig(),
   ...otpConfig(),
+  ...sharepointConfig()
 });

@@ -193,6 +193,10 @@ enum AddressType {
   CURRENT
 }
 
+enum StorageProvider {
+  SHAREPOINT
+}
+
 model User {
   id          String  @id @default(uuid()) @db.Uuid
   userCode    String  @unique @map("user_code")
@@ -226,7 +230,7 @@ model User {
   createdVehicles        Vehicle[]            @relation("VehicleCreatedBy")
   updatedVehicles        Vehicle[]            @relation("VehicleUpdatedBy")
   userAddresses          UserAddress[]
-  
+
   @@index([status])
   @@map("users")
 }
@@ -481,6 +485,7 @@ model VehicleType {
   name              String              @unique @db.VarChar(80)
   code              String              @unique @db.VarChar(50)
   description       String?             @db.VarChar(500)
+  imageFileId       String?             @unique @map("image_file_id") @db.Uuid
   passengerCapacity Int                 @map("passenger_capacity")
   status            VehicleMasterStatus @default(ACTIVE)
 
@@ -492,6 +497,7 @@ model VehicleType {
   deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
 
   vehicleModels VehicleModel[]
+  image         StoredFile?    @relation("VehicleTypeImage", fields: [imageFileId], references: [id], onDelete: SetNull)
 
   @@index([status, deletedAt])
   @@map("vehicle_types")
@@ -681,4 +687,33 @@ model UserAddress {
   @@index([userId, deletedAt])
   @@index([latitude, longitude])
   @@map("user_addresses")
+}
+
+model StoredFile {
+  id       String          @id @default(uuid()) @db.Uuid
+  provider StorageProvider @default(SHAREPOINT)
+
+  driveId      String
+  itemId       String  @unique
+  originalName String?
+  fileName     String
+  mimeType     String
+  fileSize     BigInt
+
+  folderPath String
+  webUrl     String?
+
+  uploadedById String? @db.Uuid
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  vehicleTypeImage VehicleType? @relation("VehicleTypeImage")
+
+  @@index([driveId])
+  @@index([uploadedById])
+  @@index([deletedAt])
+  @@index([createdAt])
+  @@map("stored_files")
 }

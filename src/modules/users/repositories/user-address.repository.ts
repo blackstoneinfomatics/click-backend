@@ -224,13 +224,6 @@ async createWithTransaction(
         isDefault: false,
       },
     });
-
-    return tx.userAddress.create({
-      data: {
-        ...data,
-        userId,
-      },
-    });
   }
 
   return tx.userAddress.create({

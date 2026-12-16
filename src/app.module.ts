@@ -37,6 +37,7 @@ import { EmailModule } from './infrastructure/email/email.module';
 import { OtpModule } from './modules/otp/otp.module';
 import { AuditLogModule } from './common/audit-log/audit-log.module';
 import { ServiceAreaModule } from './modules/service-area/service-area.module';
+import { StorageModule } from './infrastructure/storage/storage.module';
 
 @Module({
   imports: [
@@ -83,6 +84,7 @@ import { ServiceAreaModule } from './modules/service-area/service-area.module';
     AuditLogModule,
     ServiceAreaModule,
     DriversModule,
+    StorageModule,
   ],
   controllers: [AppController],
   providers: [

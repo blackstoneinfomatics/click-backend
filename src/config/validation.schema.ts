@@ -49,4 +49,26 @@ export const validationSchema = Joi.object({
     .default(300),
 
   OTP_HASH_SECRET: Joi.string().min(64).required(),
+
+  // Brevo configuration
+  BREVO_API_KEY: Joi.string().min(1).required(),
+
+  BREVO_SENDER_EMAIL: Joi.string().email().required(),
+
+  BREVO_SENDER_NAME: Joi.string().min(1).required(),
+
+  ADMIN_WEB_URL: Joi.string().uri().required(),
+
+  PASSWORD_RESET_TOKEN_TTL: Joi.number().integer().positive().required(),
+
+  // SharePoint configuration
+  SHAREPOINT_TENANT_ID: Joi.string().uuid().required(),
+
+  SHAREPOINT_CLIENT_ID: Joi.string().uuid().required(),
+
+  SHAREPOINT_CLIENT_SECRET: Joi.string().min(1).required(),
+
+  SHAREPOINT_SITE_ID: Joi.string().min(1).required(),
+
+  SHAREPOINT_DRIVE_ID: Joi.string().min(1).required(),
 });
